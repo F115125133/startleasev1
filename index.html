@@ -1013,7 +1013,7 @@ function switchSection(secId) {
 function initFilters() {
   const catSel = document.getElementById('filter-category');
   const supSel = document.getElementById('filter-supplier');
-  const cats = [...new Set(DB.products.map(p => p.category))];
+  const cats = [...new Set(DB.products.map(p => p.category))].filter(c => c !== '其他咖啡廳營運相關設備');
   const sups = [...new Set(DB.products.map(p => p.supplier_name))];
   catSel.innerHTML = '<option value="ALL">全部分類</option>' + cats.map(c => `<option value="${c}">${c}</option>`).join('');
   supSel.innerHTML = '<option value="ALL">全部供應商</option>' + sups.map(s => `<option value="${s}">${s}</option>`).join('');
