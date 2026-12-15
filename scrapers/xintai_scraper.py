@@ -18,7 +18,9 @@ class XintaiScraper(BaseSourceScraper):
             if "月租" not in text and "/月" not in text:
                 continue
             price = parse_twd_price(text)
-            if price is None:
+            if price is None or price > 100_000:
+                if price is not None:
+                    quarantine.append({"supplier": self.supplier_key, "name": text[:40], "reason": f"月租金異常({price})", "url": self.base_url + "rental-plan/"})
                 continue
             title_el = card.select_one("h2, h3, h4, strong, td")
             name = title_el.get_text(strip=True) if title_el else text[:40]

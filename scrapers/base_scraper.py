@@ -44,10 +44,15 @@ def parse_twd_price(text: str) -> Optional[int]:
         return None
     if "詢價" in text or "電洽" in text or "面議" in text:
         return None
-    cleaned = re.sub(r"[^\d]", "", text.split(".")[0])
-    if not cleaned:
+    # 優先比對明確的台幣金額格式（避免把型號、磅數、期數等數字串接在一起）
+    m = re.search(r"(?:NT\$|NTD|\$|月租|售價|特價|優惠價|價格)\s*[:：]?\s*(\d{1,3}(?:,\d{3})+|\d{3,7})(?!\d)", text, re.I)
+    if not m:
+        m = re.search(r"(\d{1,3}(?:,\d{3})+)(?!\d)", text)
+    if not m:
+        m = re.search(r"(\d{3,7})\s*元", text)
+    if not m:
         return None
-    val = int(cleaned)
+    val = int(m.group(1).replace(",", ""))
     return val if 100 <= val <= 5_000_000 else None
 
 
