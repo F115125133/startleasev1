@@ -1,0 +1,40 @@
+name: StartLease Daily Equipment DB Update
+
+on:
+  schedule:
+    # 每日台灣時間 00:00 (UTC 16:00) 自動執行
+    - cron: "0 16 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests beautifulsoup4 openpyxl
+
+      - name: Run 10-step database update pipeline
+        run: |
+          python -c "from scrapers.run_daily_update import run_update_pipeline; res = run_update_pipeline('products.json', 'StartLease_Equipment_Database.xlsx', 'startlease.sqlite'); print(res); assert res['success'], res"
+
+      - name: Commit data-only update (without redeploying code)
+        run: |
+          git config user.name "StartLease-Bot"
+          git config user.email "bot@startlease.local"
+          git add products.json StartLease_Equipment_Database.xlsx
+          git diff --staged --quiet || git commit -m "chore(data): daily equipment DB update $(TZ='Asia/Taipei' date +'%Y-%m-%d %H:%M')"
+          git push

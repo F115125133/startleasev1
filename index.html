@@ -1,0 +1,1504 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StartLease｜台灣咖啡廳創業設備比價與租購金融決策平台</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg-beige: #F6F1EA;
+      --bg-card: #FFFDF9;
+      --bg-muted: #EFE7DC;
+      --sidebar-bg: #2C1E16;
+      --sidebar-hover: #3E2B20;
+      --primary: #5C3A21;
+      --primary-light: #8B5A2B;
+      --accent: #C68B59;
+      --text-main: #2A1F18;
+      --text-sub: #6E5C4F;
+      --border: #DFD5C7;
+      --success: #2E6F40;
+      --success-bg: #E8F5EC;
+      --warn: #A35A00;
+      --warn-bg: #FFF4E5;
+      --danger: #B3261E;
+      --danger-bg: #FDECEA;
+      --info: #1E5A8A;
+      --info-bg: #E8F2FA;
+      --radius: 12px;
+      --shadow: 0 2px 10px rgba(44, 30, 22, 0.06);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg-beige);
+      color: var(--text-main);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+    }
+    /* Sidebar */
+    .sidebar {
+      width: 260px;
+      background: var(--sidebar-bg);
+      color: #F6F1EA;
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0; bottom: 0; left: 0;
+      z-index: 100;
+      transition: transform 0.25s ease;
+    }
+    .brand-box {
+      padding: 24px 20px 18px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    .brand-title {
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: #FFFDF9;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .brand-sub {
+      font-size: 0.78rem;
+      color: #CBBBA8;
+      margin-top: 4px;
+    }
+    .nav-list {
+      list-style: none;
+      padding: 14px 12px;
+      flex: 1;
+      overflow-y: auto;
+    }
+    .nav-item {
+      margin-bottom: 6px;
+    }
+    .nav-btn {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: #E5D9CC;
+      padding: 11px 14px;
+      border-radius: 9px;
+      font-size: 0.94rem;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: background 0.15s, color 0.15s;
+    }
+    .nav-btn:hover { background: var(--sidebar-hover); color: #FFF; }
+    .nav-btn.active { background: var(--primary-light); color: #FFF; font-weight: 700; }
+    .nav-badge {
+      background: var(--accent);
+      color: #2C1E16;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+    .sidebar-footer {
+      padding: 14px 18px;
+      border-top: 1px solid rgba(255,255,255,0.1);
+      font-size: 0.76rem;
+      color: #BBA996;
+    }
+    /* Mobile Topbar */
+    .mobile-topbar {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 56px;
+      background: var(--sidebar-bg);
+      color: #FFFDF9;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      z-index: 95;
+    }
+    .menu-toggle {
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.25);
+      color: #FFF;
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      z-index: 98;
+    }
+    .overlay.show { display: block; }
+    /* Main */
+    .main {
+      margin-left: 260px;
+      flex: 1;
+      padding: 26px 30px 48px;
+      max-width: 1440px;
+      width: 100%;
+    }
+    .page-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .page-title { font-size: 1.5rem; font-weight: 800; color: var(--primary); }
+    .page-subtitle { font-size: 0.9rem; color: var(--text-sub); margin-top: 2px; }
+    .project-pill {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: var(--shadow);
+    }
+    .section { display: none; }
+    .section.active { display: block; }
+    /* Cards & Grids */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+    .card-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px 16px;
+      box-shadow: var(--shadow);
+    }
+    .kpi-label { font-size: 0.8rem; color: var(--text-sub); font-weight: 600; }
+    .kpi-value { font-size: 1.35rem; font-weight: 800; color: var(--primary); margin-top: 4px; }
+    .kpi-note { font-size: 0.76rem; color: var(--text-sub); margin-top: 4px; }
+    .kpi-card.danger .kpi-value { color: var(--danger); }
+    .kpi-card.warn .kpi-value { color: var(--warn); }
+    .kpi-card.success .kpi-value { color: var(--success); }
+
+    /* Controls */
+    .filters-bar {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    input, select {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #FFF;
+      color: var(--text-main);
+      font-size: 0.92rem;
+    }
+    input:focus, select:focus { outline: 2px solid var(--accent); border-color: var(--primary-light); }
+    .quick-chips {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .chip-label { font-size: 0.84rem; color: var(--text-sub); font-weight: 600; }
+    .chip-btn {
+      background: var(--bg-muted);
+      border: 1px solid var(--border);
+      color: var(--primary);
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .chip-btn:hover, .chip-btn.active {
+      background: var(--primary);
+      color: #FFF;
+      border-color: var(--primary);
+    }
+    .btn {
+      padding: 8px 15px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: opacity 0.15s, background 0.15s;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn-primary { background: var(--primary); color: #FFF; }
+    .btn-secondary { background: var(--bg-muted); color: var(--primary); border-color: var(--border); }
+    .btn-danger { background: var(--danger-bg); color: var(--danger); border-color: #F3C3C0; }
+    .btn-sm { padding: 5px 10px; font-size: 0.8rem; }
+
+    /* Product Cards */
+    .product-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 14px;
+    }
+    .product-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: var(--shadow);
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+    .badge-new { background: var(--success-bg); color: var(--success); }
+    .badge-used { background: var(--warn-bg); color: var(--warn); }
+    .badge-rent { background: var(--info-bg); color: var(--info); }
+    .badge-est { background: #F5E6D3; color: #7C4A15; border: 1px dashed #C68B59; }
+    .product-title { font-size: 1rem; font-weight: 700; color: var(--text-main); margin: 8px 0 4px; }
+    .product-meta { font-size: 0.82rem; color: var(--text-sub); margin-bottom: 10px; }
+    .product-price { font-size: 1.15rem; font-weight: 800; color: var(--primary); margin-bottom: 10px; }
+    .product-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 10px;
+      border-top: 1px solid var(--bg-muted);
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td {
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+    }
+    th { background: var(--bg-muted); color: var(--primary); font-weight: 700; white-space: nowrap; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    /* Alerts */
+    .alert {
+      padding: 12px 16px;
+      border-radius: 9px;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .alert-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid #F3C3C0; }
+    .alert-warn { background: var(--warn-bg); color: var(--warn); border: 1px solid #F5D0A9; }
+    .alert-success { background: var(--success-bg); color: var(--success); border: 1px solid #B8DFC5; }
+    .alert-info { background: var(--info-bg); color: var(--info); border: 1px solid #BFD9EE; }
+
+    /* Form Grid */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+    }
+    .form-group label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-sub);
+      margin-bottom: 5px;
+    }
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .chart-box {
+      position: relative;
+      height: 300px;
+      width: 100%;
+    }
+
+    @media (max-width: 960px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .mobile-topbar { display: flex; }
+      .main { margin-left: 0; padding: 74px 16px 40px; }
+      .filters-bar { grid-template-columns: 1fr; }
+      .charts-grid { grid-template-columns: 1fr; }
+    }
+    @media print {
+      .sidebar, .mobile-topbar, .no-print { display: none !important; }
+      .main { margin-left: 0; padding: 0; }
+      .section { display: block !important; page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="mobile-topbar">
+    <div style="font-weight:800;font-size:1.1rem;">☕ StartLease</div>
+    <button class="menu-toggle" onclick="toggleSidebar()">☰ 功能選單</button>
+  </div>
+  <div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="brand-box">
+      <div class="brand-title">☕ StartLease</div>
+      <div class="brand-sub">台灣咖啡廳創業金融決策平台</div>
+    </div>
+    <ul class="nav-list">
+      <li class="nav-item"><button class="nav-btn active" data-sec="sec-market" onclick="switchSection('sec-market')">01 設備市場比價</button></li>
+      <li class="nav-item"><button class="nav-btn" data-sec="sec-project" onclick="switchSection('sec-project')">02 創業專案設定</button></li>
+      <li class="nav-item"><button class="nav-btn" data-sec="sec-cart" onclick="switchSection('sec-cart')">03 設備清單管理 <span class="nav-badge" id="nav-cart-count">0</span></button></li>
+      <li class="nav-item"><button class="nav-btn" data-sec="sec-finance" onclick="switchSection('sec-finance')">04 租購金融試算</button></li>
+      <li class="nav-item"><button class="nav-btn" data-sec="sec-scenarios" onclick="switchSection('sec-scenarios')">05 現金流與情境分析</button></li>
+      <li class="nav-item"><button class="nav-btn" data-sec="sec-report" onclick="switchSection('sec-report')">06 金融決策報告</button></li>
+    </ul>
+    <div class="sidebar-footer">
+      <div>資料更新時間：<span id="db-updated-at">-</span></div>
+      <div style="margin-top:4px;">11 家台灣合法公開來源同步驗證</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title" id="header-title">01 設備市場比價</h1>
+        <div class="page-subtitle" id="header-sub">搜尋全新、中古與租賃市場公開報價，一鍵加入創業設備清單</div>
+      </div>
+      <div class="project-pill">
+        <span>目前專案：<strong id="pill-proj-name">台北咖啡廳創業專案</strong></span>
+        <span style="color:var(--border)">|</span>
+        <span>清單：<strong id="pill-cart-count">0</strong> 項</span>
+      </div>
+    </div>
+
+    <!-- 01 設備市場比價 -->
+    <section id="sec-market" class="section active">
+      <div class="card">
+        <div class="filters-bar">
+          <input type="text" id="search-input" placeholder="輸入設備名稱、品牌或型號（例如：Panasonic、FAEMA、E61、磨豆機）" oninput="renderMarket()" />
+          <select id="filter-condition" onchange="renderMarket()">
+            <option value="ALL">全部狀態（全新/中古/租賃）</option>
+            <option value="全新">全新</option>
+            <option value="中古">中古</option>
+            <option value="租賃">租賃</option>
+          </select>
+          <select id="filter-category" onchange="renderMarket()">
+            <option value="ALL">全部分類</option>
+          </select>
+          <select id="filter-supplier" onchange="renderMarket()">
+            <option value="ALL">全部供應商</option>
+          </select>
+        </div>
+        <div class="quick-chips">
+          <span class="chip-label">快捷搜尋：</span>
+          <button class="chip-btn" onclick="quickSearch('咖啡機', this)">咖啡機</button>
+          <button class="chip-btn" onclick="quickSearch('磨豆機', this)">磨豆機</button>
+          <button class="chip-btn" onclick="quickSearch('冰箱', this)">冰箱</button>
+          <button class="chip-btn" onclick="clearSearch()">清除條件</button>
+        </div>
+        <div style="display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:8px;font-size:0.86rem;color:var(--text-sub);">
+          <button class="btn btn-secondary btn-sm" onclick="openCustomItemModal()">＋ 手動新增估算設備（非市場報價）</button>
+        </div>
+      </div>
+
+      <div id="custom-modal" class="card" style="display:none;border-left:4px solid var(--accent);">
+        <div class="card-title">新增自訂估算設備（標示為使用者自訂條件，非真實市場報價） <button class="btn btn-secondary btn-sm" onclick="closeCustomItemModal()">關閉</button></div>
+        <div class="form-grid">
+          <div class="form-group"><label>設備名稱</label><input id="cm-name" placeholder="例如：自訂商用吧台設備" /></div>
+          <div class="form-group"><label>採購模式</label>
+            <select id="cm-mode"><option value="cash">現金購買</option><option value="loan">貸款購買</option><option value="rental">租賃</option></select>
+          </div>
+          <div class="form-group"><label>預估單價 (NT$)</label><input id="cm-price" type="number" value="50000" /></div>
+          <div class="form-group"><label>預估月租金 (NT$，租賃用)</label><input id="cm-rent" type="number" value="2500" /></div>
+          <div class="form-group"><label>數量</label><input id="cm-qty" type="number" value="1" min="1" /></div>
+        </div>
+        <div style="margin-top:12px;"><button class="btn btn-primary" onclick="addCustomItem()">確認加入設備清單</button></div>
+      </div>
+
+      <div class="product-grid" id="product-grid"></div>
+    </section>
+
+    <!-- 02 創業專案設定 -->
+    <section id="sec-project" class="section">
+      <div class="card">
+        <div class="card-title">
+          <span>創業專案切換與管理</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-secondary btn-sm" onclick="createNewProject()">＋ 建立新專案</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteCurrentProject()">刪除目前專案</button>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>選擇已儲存專案</label>
+            <select id="project-select" onchange="switchProject(this.value)"></select>
+          </div>
+          <div class="form-group">
+            <label>專案名稱</label>
+            <input type="text" id="p-name" oninput="updateProjectField('projectName', this.value)" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">資金預算、融資與估值參數</div>
+        <div class="form-grid">
+          <div class="form-group"><label>創業總資金 (NT$)</label><input type="number" id="p-capital" min="0" step="10000" oninput="updateProjectNum('startupCapital', this.value)" /></div>
+          <div class="form-group"><label>營運預備金門檻 (NT$)</label><input type="number" id="p-reserve" min="0" step="10000" oninput="updateProjectNum('operatingReserve', this.value)" /></div>
+          <div class="form-group"><label>分析比較期間 (月)</label><input type="number" id="p-months" min="1" max="120" oninput="updateProjectNum('analysisMonths', this.value)" /></div>
+          <div class="form-group"><label>年折現率 (% / 用於 NPV)</label><input type="number" id="p-discount" min="0" max="30" step="0.1" oninput="updateProjectNum('discountRateAnnual', this.value)" /></div>
+          <div class="form-group"><label>預設貸款成數 (%)</label><input type="number" id="p-loan-ratio" min="0" max="100" step="5" oninput="updateProjectNum('defaultLoanRatio', this.value)" /></div>
+          <div class="form-group"><label>預設貸款年利率 (% / 支援 0%)</label><input type="number" id="p-loan-rate" min="0" max="30" step="0.1" oninput="updateProjectNum('defaultLoanRateAnnual', this.value)" /></div>
+          <div class="form-group"><label>預設還款期限 (月)</label><input type="number" id="p-loan-months" min="1" max="120" oninput="updateProjectNum('defaultLoanMonths', this.value)" /></div>
+          <div class="form-group"><label>無租賃報價時估算月租比例 (%)</label><input type="number" id="p-est-rent-pct" min="0.5" max="20" step="0.5" oninput="updateProjectNum('estRentMonthlyPct', this.value)" /></div>
+          <div class="form-group"><label>估算租賃押金月數</label><input type="number" id="p-est-dep-months" min="0" max="12" oninput="updateProjectNum('estRentDepositMonths', this.value)" /></div>
+          <div class="form-group"><label>全新設備期末殘值率 (%)</label><input type="number" id="p-res-new" min="0" max="90" step="1" oninput="updateProjectNum('residualRateNew', this.value)" /></div>
+          <div class="form-group"><label>中古設備期末殘值率 (%)</label><input type="number" id="p-res-used" min="0" max="90" step="1" oninput="updateProjectNum('residualRateUsed', this.value)" /></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 設備清單管理 -->
+    <section id="sec-cart" class="section">
+      <div class="card">
+        <div class="card-title">
+          <span>已選購 / 租賃設備清單（支援全新、中古、租賃混合配置）</span>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-secondary btn-sm" onclick="loadSamplePortfolio()">載入咖啡廳範例配置</button>
+            <button class="btn btn-danger btn-sm" onclick="clearCart()">清空清單</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>設備名稱 / 來源</th>
+                <th>報價性質</th>
+                <th>數量</th>
+                <th>採購方式</th>
+                <th>單價 / 月租 (NT$)</th>
+                <th>押金 / 貸成數(%)</th>
+                <th>利率(%) / 期數(月)</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="cart-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 租購金融試算 -->
+    <section id="sec-finance" class="section">
+      <div id="finance-alerts"></div>
+      <div class="kpi-grid" id="finance-kpis"></div>
+      <div class="card">
+        <div class="card-title">逐項設備金融試算明細</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>設備名稱</th>
+                <th>模式</th>
+                <th>報價來源</th>
+                <th class="num">初期支出</th>
+                <th class="num">首期月付</th>
+                <th class="num">累計利息</th>
+                <th class="num">期末未償本金</th>
+                <th class="num">期末押金退還</th>
+                <th class="num">期末設備殘值</th>
+              </tr>
+            </thead>
+            <tbody id="finance-detail-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05 現金流及情境分析 -->
+    <section id="sec-scenarios" class="section">
+      <div id="scenario-estimate-note"></div>
+      <div class="card">
+        <div class="card-title">六大創業採購情境金融比較表</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>情境方案</th>
+                <th>報價標示</th>
+                <th class="num">初期資金需求</th>
+                <th class="num">剩餘創業資金</th>
+                <th class="num">首期月支出</th>
+                <th class="num">總利息支出</th>
+                <th class="num">期末未償本金</th>
+                <th class="num">期末殘值+退押</th>
+                <th class="num">期間總淨成本</th>
+                <th class="num">現金流 NPV</th>
+              </tr>
+            </thead>
+            <tbody id="scenario-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="charts-grid">
+        <div class="card">
+          <div class="card-title">各情境初期投入 vs. 期間總淨成本</div>
+          <div class="chart-box"><canvas id="chart-bar"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-title">每月現金流出趨勢 (NT$)</div>
+          <div class="chart-box"><canvas id="chart-monthly"></canvas></div>
+        </div>
+        <div class="card" style="grid-column: 1 / -1;">
+          <div class="card-title">累積現金支出曲線 (NT$)</div>
+          <div class="chart-box"><canvas id="chart-cumulative"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 06 金融決策報告 -->
+    <section id="sec-report" class="section">
+      <div class="card no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <div>
+          <strong style="color:var(--primary);font-size:1.05rem;">金融決策報告與資料庫匯出</strong>
+          <div style="font-size:0.84rem;color:var(--text-sub);">匯出完整多工作表 Excel 商品資料庫（與系統 JSON 完全一致），或列印 / 另存 PDF 報告</div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="downloadExcelDatabase()">📥 下載 Excel 商品資料庫 (.xlsx)</button>
+          <button class="btn btn-secondary" onclick="window.print()">🖨️ 列印 / 另存 PDF 決策報告</button>
+        </div>
+      </div>
+      <div class="card" id="report-content"></div>
+    </section>
+  </main>
+
+<script>
+const EMBEDDED_DB = {"generated_at": "2026-12-15 12:52:00", "total_count": 193, "products": [{"id": "SL-CHY-001", "name": "瑞興四門節能管冷式全冷藏冰箱", "brand": "瑞興 RUEY SHING", "model": "RS-R120C", "category": "冰箱及冷藏冷凍設備", "condition": "全新", "supplier": "chuinyang", "supplier_name": "華昌餐飲設備", "buy_price": 34500, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://chuinyang.com.tw/", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-CHY-002", "name": "CHYG兩門風冷全冷凍冰箱", "brand": "CHYG", "model": "經濟型雙門凍庫", "category": "冰箱及冷藏冷凍設備", "condition": "全新", "supplier": "chuinyang", "supplier_name": "華昌餐飲設備", "buy_price": 37500, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://chuinyang.com.tw/", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-CHY-003", "name": "CHYG四門上冷凍下冷藏自動除霜冰箱", "brand": "CHYG", "model": "4尺風冷半凍半藏", "category": "冰箱及冷藏冷凍設備", "condition": "全新", "supplier": "chuinyang", "supplier_name": "華昌餐飲設備", "buy_price": 32000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://chuinyang.com.tw/", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-CHY-004", "name": "瑞興四尺冷藏抽屜式工作台冰箱", "brand": "瑞興 RUEY SHING", "model": "RS-TD004", "category": "冰箱及冷藏冷凍設備", "condition": "全新", "supplier": "chuinyang", "supplier_name": "華昌餐飲設備", "buy_price": 48000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://chuinyang.com.tw/", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-CHY-005", "name": "優尼酷單門玻璃展示冷藏冰箱", "brand": "優尼酷", "model": "SC-258", "category": "展示冷藏櫃", "condition": "全新", "supplier": "chuinyang", "supplier_name": "華昌餐飲設備", "buy_price": 11000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://chuinyang.com.tw/", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-CHY-006", "name": "優尼酷單門玻璃展示冷藏冰箱", "brand": "優尼酷", "model": "SC-358", "category": "展示冷藏櫃", "condition": "全新", "supplier": "chuinyang", "supplier_name": "華昌餐飲設備", "buy_price": 13000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://chuinyang.com.tw/", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-CHY-007", "name": "優尼酷6尺上掀式冷凍臥式冰櫃", "brand": "優尼酷", "model": "6尺上掀式", "category": "冰箱及冷藏冷凍設備", "condition": "全新", "supplier": "chuinyang", "supplier_name": "華昌餐飲設備", "buy_price": 17500, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://chuinyang.com.tw/", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-CHY-008", "name": "二手九成新6尺玻璃對拉三階展示冷藏冰箱", "brand": "台灣304款", "model": "6尺三階展示櫃(中古)", "category": "展示冷藏櫃", "condition": "中古", "supplier": "chuinyang", "supplier_name": "華昌餐飲設備", "buy_price": 38000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://chuinyang.com.tw/", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網中古專區)"}, {"id": "SL-CHY-009", "name": "UNOX四盤旋風烤箱", "brand": "UNOX", "model": "XF-023", "category": "烤箱", "condition": "全新", "supplier": "chuinyang", "supplier_name": "華昌餐飲設備", "buy_price": 28000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://chuinyang.com.tw/", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-CHY-010", "name": "UNOX四盤數位旋風烤箱", "brand": "UNOX", "model": "XENA-04HS-MADN", "category": "烤箱", "condition": "全新", "supplier": "chuinyang", "supplier_name": "華昌餐飲設備", "buy_price": 32000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://chuinyang.com.tw/", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-CHY-011", "name": "力頓方塊半冰製冰機 880磅", "brand": "LEADER 力頓", "model": "LD-880C", "category": "製冰機", "condition": "全新", "supplier": "chuinyang", "supplier_name": "華昌餐飲設備", "buy_price": 100000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://chuinyang.com.tw/", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-CHY-012", "name": "力頓大冰款商用方塊製冰機", "brand": "LEADER 力頓", "model": "LD-550", "category": "製冰機", "condition": "全新", "supplier": "chuinyang", "supplier_name": "華昌餐飲設備", "buy_price": 68000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://chuinyang.com.tw/", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-AOJ-001", "name": "Fiorenzato AllGround 商用磨豆機(黃)", "brand": "Fiorenzato", "model": "AllGround G-0139", "category": "磨豆機", "condition": "全新", "supplier": "aojiangcoffee", "supplier_name": "傲匠咖啡", "buy_price": 30000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.aojiangcoffee.com/%E7%A3%A8%E8%B1%86%E6%A9%9F", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-AOJ-002", "name": "Mazzer Philos 單劑量平刀磨豆機", "brand": "Mazzer", "model": "Philos G-0906", "category": "磨豆機", "condition": "全新", "supplier": "aojiangcoffee", "supplier_name": "傲匠咖啡", "buy_price": 45000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.aojiangcoffee.com/%E7%A3%A8%E8%B1%86%E6%A9%9F", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-AOJ-003", "name": "Akirakoki 電動磨豆機(黑)", "brand": "Akirakoki", "model": "M-520A G-0137", "category": "磨豆機", "condition": "全新", "supplier": "aojiangcoffee", "supplier_name": "傲匠咖啡", "buy_price": 3500, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.aojiangcoffee.com/%E7%A3%A8%E8%B1%86%E6%A9%9F", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-AOJ-004", "name": "Eureka ATOM 60E 義式磨豆機", "brand": "Eureka", "model": "ATOM 60E G-0984", "category": "磨豆機", "condition": "全新", "supplier": "aojiangcoffee", "supplier_name": "傲匠咖啡", "buy_price": 15000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.aojiangcoffee.com/product-page/eureka-atom-60e-g-0984", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網商品頁報價)"}, {"id": "SL-AOJ-005", "name": "La Marzocco GS3 二手單孔義式咖啡機", "brand": "La Marzocco", "model": "GS3 SHE-0951", "category": "商用及半商用咖啡機", "condition": "中古", "supplier": "aojiangcoffee", "supplier_name": "傲匠咖啡", "buy_price": 160000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.aojiangcoffee.com/%E4%BA%8C%E6%89%8B%E5%92%96%E5%95%A1%E6%A9%9F?page=2", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網二手專區)"}, {"id": "SL-AOJ-006", "name": "La Marzocco GB5 3gr 二手三孔義式咖啡機", "brand": "La Marzocco", "model": "GB5 3gr SHE-0921", "category": "商用及半商用咖啡機", "condition": "中古", "supplier": "aojiangcoffee", "supplier_name": "傲匠咖啡", "buy_price": 120000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.aojiangcoffee.com/%E4%BA%8C%E6%89%8B%E5%92%96%E5%95%A1%E6%A9%9F?page=2", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網二手專區)"}, {"id": "SL-AOJ-007", "name": "BUNN HW2A 商用熱水器", "brand": "BUNN", "model": "HW2A", "category": "其他咖啡廳營運相關設備", "condition": "全新", "supplier": "aojiangcoffee", "supplier_name": "傲匠咖啡", "buy_price": 10000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.aojiangcoffee.com/%E5%91%A8%E9%82%8A%E7%94%A8%E5%93%81", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-DHG-001", "name": "瑞興4尺大理石圓玻蛋糕展示櫃冷藏", "brand": "瑞興 RUEY SHING", "model": "RS-C1004MR", "category": "展示冷藏櫃", "condition": "全新", "supplier": "dinghong", "supplier_name": "鼎泓餐飲設備", "buy_price": 78750, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://dinghong.com.tw/", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (含稅價; 未稅75,000)"}, {"id": "SL-DHG-002", "name": "日本企鵝 Hoshizaki 550kg 碎冰製冰機", "brand": "Hoshizaki 企鵝牌", "model": "FM-550AK-1", "category": "製冰機", "condition": "全新", "supplier": "dinghong", "supplier_name": "鼎泓餐飲設備", "buy_price": 315000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://dinghong.com.tw/", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (含稅價; 未稅300,000)"}, {"id": "SL-DHG-003", "name": "日本企鵝 Hoshizaki 45kg 方型冰製冰機", "brand": "Hoshizaki 企鵝牌", "model": "IM-45CA", "category": "製冰機", "condition": "全新", "supplier": "dinghong", "supplier_name": "鼎泓餐飲設備", "buy_price": 77700, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://dinghong.com.tw/", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (含稅價; 未稅74,000)"}, {"id": "SL-DHG-004", "name": "RATIONAL iCombi Pro 6盤電力型萬能蒸烤箱", "brand": "RATIONAL", "model": "iCombi Pro 61E", "category": "烤箱", "condition": "全新", "supplier": "dinghong", "supplier_name": "鼎泓餐飲設備", "buy_price": 441000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://dinghong.com.tw/", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (含稅價; 未稅420,000)"}, {"id": "SL-DHG-005", "name": "UNOX BAKERLUX SHOP.Pro 10盤數位蒸氣旋風烤箱", "brand": "UNOX", "model": "XEFT-10EU-ELRV", "category": "烤箱", "condition": "全新", "supplier": "dinghong", "supplier_name": "鼎泓餐飲設備", "buy_price": 196350, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://dinghong.com.tw/", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (含稅價; 未稅187,000)"}, {"id": "SL-DHG-006", "name": "瑞興6尺六門變頻冰箱上凍下藏風冷 1480L", "brand": "瑞興 RUEY SHING", "model": "RS-R1006INV", "category": "冰箱及冷藏冷凍設備", "condition": "全新", "supplier": "dinghong", "supplier_name": "鼎泓餐飲設備", "buy_price": 78225, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://dinghong.com.tw/", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (含稅價; 未稅74,500)"}, {"id": "SL-DHG-007", "name": "Haier 海爾 216瓶雙溫控紅酒櫃 472L", "brand": "Haier 海爾", "model": "JCD-508W", "category": "冰箱及冷藏冷凍設備", "condition": "全新", "supplier": "dinghong", "supplier_name": "鼎泓餐飲設備", "buy_price": 57750, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://dinghong.com.tw/", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (含稅價; 未稅55,000)"}, {"id": "SL-DHG-008", "name": "中古發酵箱 (九成新)", "brand": "中古設備", "model": "U000025", "category": "其他咖啡廳營運相關設備", "condition": "中古", "supplier": "dinghong", "supplier_name": "鼎泓餐飲設備", "buy_price": 12600, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://dinghong.com.tw/", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (中古含稅價; 未稅12,000)"}, {"id": "SL-BJA-001", "name": "Panasonic 國際牌 366公升一級能效雙門冰箱", "brand": "Panasonic 國際牌", "model": "NR-B371TV-S1", "category": "冰箱及冷藏冷凍設備", "condition": "全新", "supplier": "bijia", "supplier_name": "比價網 (生活市集)", "buy_price": 19495, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://bijia.tw/ai/products/11", "image_url": "", "quote_date": "2026-11-27", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (比價目錄收錄)"}, {"id": "SL-BJA-002", "name": "SHARP 夏普 330公升大冷凍雙門除菌冰箱", "brand": "SHARP 夏普", "model": "SJ-PX33-SL", "category": "冰箱及冷藏冷凍設備", "condition": "全新", "supplier": "bijia", "supplier_name": "比價網 (好市多)", "buy_price": 18299, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://bijia.tw/ai/products/11", "image_url": "", "quote_date": "2026-11-26", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (比價目錄收錄)"}, {"id": "SL-BJA-003", "name": "飛馬牌咖啡磨豆機 600N", "brand": "飛馬牌", "model": "600N", "category": "磨豆機", "condition": "全新", "supplier": "bijia", "supplier_name": "比價網 (硬性格咖啡)", "buy_price": 2999, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://bijia.tw/ai/products/3", "image_url": "", "quote_date": "2026-11-28", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (比價目錄收錄)"}, {"id": "SL-BJA-004", "name": "全能美式咖啡機 MAX", "brand": "喬尼亞咖啡", "model": "MAX", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "bijia", "supplier_name": "比價網 (喬尼亞咖啡)", "buy_price": 6980, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://bijia.tw/ai/products/11", "image_url": "", "quote_date": "2026-11-27", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (比價目錄收錄)"}, {"id": "SL-BJA-005", "name": "PHILIPS 超濾濾水壺 3.4L", "brand": "PHILIPS 飛利浦", "model": "AWP2937", "category": "淨水設備", "condition": "全新", "supplier": "bijia", "supplier_name": "比價網 (金石堂)", "buy_price": 658, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://bijia.tw/ai/products/3", "image_url": "", "quote_date": "2026-11-28", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (比價目錄收錄)"}, {"id": "SL-BJA-006", "name": "NICONICO 16L多功能氣炸烤箱", "brand": "NICONICO", "model": "NI-GB2307", "category": "烤箱", "condition": "全新", "supplier": "bijia", "supplier_name": "比價網 (NICONICO)", "buy_price": 2980, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://bijia.tw/ai/products/3", "image_url": "", "quote_date": "2026-11-28", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (比價目錄收錄)"}, {"id": "SL-XNT-001", "name": "半自動咖啡機 E98UP 租賃(搭900N磨豆機)", "brand": "Faema / 新泰方案", "model": "E98UP+900N", "category": "商用及半商用咖啡機", "condition": "租賃", "supplier": "xintai2017", "supplier_name": "新泰餐飲設備", "buy_price": null, "monthly_rent": 6000, "deposit": 36000, "lease_term": 27, "url": "https://xintai2017.com/rental-plan/", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (27期滿贈機/押金不退)"}, {"id": "SL-XNT-002", "name": "全自動咖啡機心韻型 租賃方案", "brand": "DeLonghi 迪朗奇", "model": "ESAM03.110.S", "category": "商用及半商用咖啡機", "condition": "租賃", "supplier": "xintai2017", "supplier_name": "新泰餐飲設備", "buy_price": null, "monthly_rent": 2500, "deposit": 0, "lease_term": 12, "url": "https://xintai2017.com/rental-plan/", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (12期滿贈機/零押金)"}, {"id": "SL-XNT-003", "name": "星崎新月型製冰機 KM-40C 租賃", "brand": "Hoshizaki 星崎", "model": "KM-40C", "category": "製冰機", "condition": "租賃", "supplier": "xintai2017", "supplier_name": "新泰餐飲設備", "buy_price": null, "monthly_rent": 2200, "deposit": 13200, "lease_term": 27, "url": "https://xintai2017.com/rental-plan/", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (27期滿贈機/押金不退)"}, {"id": "SL-XNT-004", "name": "星崎新月型製冰機 KM-60C 租賃", "brand": "Hoshizaki 星崎", "model": "KM-60C", "category": "製冰機", "condition": "租賃", "supplier": "xintai2017", "supplier_name": "新泰餐飲設備", "buy_price": null, "monthly_rent": 2600, "deposit": 15600, "lease_term": 27, "url": "https://xintai2017.com/rental-plan/", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (27期滿贈機/押金不退)"}, {"id": "SL-XNT-005", "name": "星崎方型冰製冰機 IM-25M-2 租賃", "brand": "Hoshizaki 星崎", "model": "IM-25M-2", "category": "製冰機", "condition": "租賃", "supplier": "xintai2017", "supplier_name": "新泰餐飲設備", "buy_price": null, "monthly_rent": 2800, "deposit": 16800, "lease_term": 27, "url": "https://xintai2017.com/rental-plan/", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (27期滿贈機/押金不退)"}, {"id": "SL-XNT-006", "name": "星崎方型冰製冰機 IM-35M-2 租賃", "brand": "Hoshizaki 星崎", "model": "IM-35M-2", "category": "製冰機", "condition": "租賃", "supplier": "xintai2017", "supplier_name": "新泰餐飲設備", "buy_price": null, "monthly_rent": 3300, "deposit": 19800, "lease_term": 27, "url": "https://xintai2017.com/rental-plan/", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (27期滿贈機/押金不退)"}, {"id": "SL-XNT-007", "name": "艾世銘方型冰製冰機 SRM-45A 租賃", "brand": "艾世銘", "model": "SRM-45A", "category": "製冰機", "condition": "租賃", "supplier": "xintai2017", "supplier_name": "新泰餐飲設備", "buy_price": null, "monthly_rent": 1800, "deposit": 10800, "lease_term": 27, "url": "https://xintai2017.com/rental-plan/", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (27期滿贈機/押金不退)"}, {"id": "SL-XNT-008", "name": "艾世銘方型冰製冰機 SRM-105A 租賃", "brand": "艾世銘", "model": "SRM-105A", "category": "製冰機", "condition": "租賃", "supplier": "xintai2017", "supplier_name": "新泰餐飲設備", "buy_price": null, "monthly_rent": 2500, "deposit": 15000, "lease_term": 27, "url": "https://xintai2017.com/rental-plan/", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (27期滿贈機/押金不退)"}, {"id": "SL-XNT-009", "name": "碎冰機 F801MWJ 租賃方案", "brand": "Hoshizaki 星崎", "model": "F801MWJ", "category": "製冰機", "condition": "租賃", "supplier": "xintai2017", "supplier_name": "新泰餐飲設備", "buy_price": null, "monthly_rent": 6800, "deposit": 40800, "lease_term": 36, "url": "https://xintai2017.com/rental-plan/", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (36期滿贈機/押金不退)"}, {"id": "SL-PWB-001", "name": "Meraki 三合一半自動義式咖啡機", "brand": "Meraki", "model": "Meraki Espresso", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "powerbrewcoffee", "supplier_name": "PowerBrew Coffee", "buy_price": 59800, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.powerbrewcoffee.com/products", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-PWB-002", "name": "Bplus DF54 電動磨豆機", "brand": "Bplus", "model": "DF54", "category": "磨豆機", "condition": "全新", "supplier": "powerbrewcoffee", "supplier_name": "PowerBrew Coffee", "buy_price": 9600, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.powerbrewcoffee.com/products", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-PWB-003", "name": "泰摩 Bricks 01S 積木義式電動磨豆機", "brand": "TIMEMORE 泰摩", "model": "Bricks 01S", "category": "磨豆機", "condition": "全新", "supplier": "powerbrewcoffee", "supplier_name": "PowerBrew Coffee", "buy_price": 5980, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.powerbrewcoffee.com/products", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-PWB-004", "name": "Bplus DF64V 變速電動磨豆機", "brand": "Bplus", "model": "DF64V", "category": "磨豆機", "condition": "全新", "supplier": "powerbrewcoffee", "supplier_name": "PowerBrew Coffee", "buy_price": 21000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.powerbrewcoffee.com/products", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-PWB-005", "name": "Bplus DF83 電動磨豆機", "brand": "Bplus", "model": "DF83", "category": "磨豆機", "condition": "全新", "supplier": "powerbrewcoffee", "supplier_name": "PowerBrew Coffee", "buy_price": 23500, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.powerbrewcoffee.com/products", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-PWB-006", "name": "BPLUS BZF64W 義式咖啡電動磨豆機秤重版", "brand": "Bplus", "model": "BZF64W", "category": "磨豆機", "condition": "全新", "supplier": "powerbrewcoffee", "supplier_name": "PowerBrew Coffee", "buy_price": 30000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.powerbrewcoffee.com/products", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-PWB-007", "name": "BPLUS DF64E 義式咖啡電動磨豆機", "brand": "Bplus", "model": "DF64E", "category": "磨豆機", "condition": "全新", "supplier": "powerbrewcoffee", "supplier_name": "PowerBrew Coffee", "buy_price": 17500, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.powerbrewcoffee.com/products", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-PWB-008", "name": "泰摩雕刻家電動磨豆機 078系列", "brand": "TIMEMORE 泰摩", "model": "Sculptor 078", "category": "磨豆機", "condition": "全新", "supplier": "powerbrewcoffee", "supplier_name": "PowerBrew Coffee", "buy_price": 26800, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.powerbrewcoffee.com/products", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-PWB-009", "name": "WALTER DH-161 高速液態均質機", "brand": "WALTER", "model": "DH-161", "category": "果汁機及調理機", "condition": "全新", "supplier": "powerbrewcoffee", "supplier_name": "PowerBrew Coffee", "buy_price": 9990, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.powerbrewcoffee.com/products", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-CYC-001", "name": "DeLonghi 迪朗奇全自動咖啡機 ESAM 6620", "brand": "DeLonghi 迪朗奇", "model": "ESAM 6620", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "cycm", "supplier_name": "創義咖啡機械", "buy_price": 87999, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.cycm.com.tw/product.aspx?productid=100&t=", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-CYC-002", "name": "FAEMA E61 義式半自動咖啡機", "brand": "FAEMA", "model": "E61", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "cycm", "supplier_name": "創義咖啡機械", "buy_price": 260000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.cycm.com.tw/product.aspx?productid=104&t=PRODUCTS", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-CYC-003", "name": "雙孔半自動咖啡機租賃(含磨豆機及三道濾水)", "brand": "創義精選", "model": "雙孔半自動套餐", "category": "商用及半商用咖啡機", "condition": "租賃", "supplier": "cycm", "supplier_name": "創義咖啡機械", "buy_price": null, "monthly_rent": 3150, "deposit": null, "lease_term": null, "url": "https://www.cycm.com.tw/", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網首頁公開月租)"}, {"id": "SL-CYC-004", "name": "單孔半自動咖啡機租賃(含磨豆機及三道濾水)", "brand": "創義精選", "model": "單孔半自動套餐", "category": "商用及半商用咖啡機", "condition": "租賃", "supplier": "cycm", "supplier_name": "創義咖啡機械", "buy_price": null, "monthly_rent": 2650, "deposit": null, "lease_term": null, "url": "https://www.cycm.com.tw/", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網首頁公開月租)"}, {"id": "SL-CYC-005", "name": "PHILIPS Royal Cappuccino 全自動咖啡機+專業冰箱租賃", "brand": "PHILIPS 飛利浦", "model": "Royal Cappuccino", "category": "商用及半商用咖啡機", "condition": "租賃", "supplier": "cycm", "supplier_name": "創義咖啡機械", "buy_price": null, "monthly_rent": 3150, "deposit": null, "lease_term": 24, "url": "https://www.cycm.com.tw/", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (含稅/24期滿送機與冰箱)"}, {"id": "SL-HBA-001", "name": "Delonghi 全自動義式咖啡機租賃 (經典日常型)", "brand": "DeLonghi 迪朗奇", "model": "ECAM290.43.SB", "category": "商用及半商用咖啡機", "condition": "租賃", "supplier": "habacafe", "supplier_name": "HABA CAFE", "buy_price": null, "monthly_rent": 2500, "deposit": null, "lease_term": null, "url": "https://habacafe.com/", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開月租)"}, {"id": "SL-HBA-002", "name": "Dr. Coffee F10 商用級全自動義式咖啡機租賃", "brand": "Dr. Coffee", "model": "F10", "category": "商用及半商用咖啡機", "condition": "租賃", "supplier": "habacafe", "supplier_name": "HABA CAFE", "buy_price": null, "monthly_rent": 4000, "deposit": null, "lease_term": null, "url": "https://habacafe.com/", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開月租)"}, {"id": "SL-HBA-003", "name": "Jura WE8 瑞士全自動咖啡機租賃 (精品旗艦型)", "brand": "Jura", "model": "WE8", "category": "商用及半商用咖啡機", "condition": "租賃", "supplier": "habacafe", "supplier_name": "HABA CAFE", "buy_price": null, "monthly_rent": 6500, "deposit": null, "lease_term": null, "url": "https://habacafe.com/", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開月租)"}, {"id": "SL-HBA-004", "name": "WMF 1100S 德國頂尖商用咖啡機租賃 (高效穩定型)", "brand": "WMF", "model": "1100S", "category": "商用及半商用咖啡機", "condition": "租賃", "supplier": "habacafe", "supplier_name": "HABA CAFE", "buy_price": null, "monthly_rent": 18500, "deposit": null, "lease_term": null, "url": "https://habacafe.com/", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開月租)"}, {"id": "SL-BRM-001", "name": "台製 100磅商用製冰機租賃 (租轉自有)", "brand": "台製機型 (豪工)", "model": "100磅級製冰機", "category": "製冰機", "condition": "租賃", "supplier": "bremaicetw", "supplier_name": "豪工企業", "buy_price": null, "monthly_rent": 2000, "deposit": 16000, "lease_term": 24, "url": "https://www.bremaicetw.com.tw/leasing-repair.html", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (2年租滿歸客戶/押金不退)"}, {"id": "SL-BRM-002", "name": "台製 200磅商用製冰機租賃", "brand": "台製機型 (豪工)", "model": "200磅級製冰機", "category": "製冰機", "condition": "租賃", "supplier": "bremaicetw", "supplier_name": "豪工企業", "buy_price": null, "monthly_rent": 2500, "deposit": null, "lease_term": null, "url": "https://www.bremaicetw.com.tw/leasing-repair.html", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開月租)"}, {"id": "SL-BRM-003", "name": "台製 400磅商用製冰機租賃", "brand": "台製機型 (豪工)", "model": "400磅級製冰機", "category": "製冰機", "condition": "租賃", "supplier": "bremaicetw", "supplier_name": "豪工企業", "buy_price": null, "monthly_rent": 3500, "deposit": null, "lease_term": null, "url": "https://www.bremaicetw.com.tw/leasing-repair.html", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開月租)"}, {"id": "SL-ICK-001", "name": "二手商用製冰機租賃方案", "brand": "上展 ICEKING", "model": "二手製冰機方案", "category": "製冰機", "condition": "租賃", "supplier": "icekingmaker", "supplier_name": "上展製冰機", "buy_price": null, "monthly_rent": 1500, "deposit": null, "lease_term": 15, "url": "https://www.icekingmaker.com/plans-pricing", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (15個月期含保固)"}, {"id": "SL-ICK-002", "name": "全新商用製冰機租賃方案", "brand": "上展 ICEKING", "model": "新機製冰機方案", "category": "製冰機", "condition": "租賃", "supplier": "icekingmaker", "supplier_name": "上展製冰機", "buy_price": null, "monthly_rent": 2000, "deposit": null, "lease_term": 24, "url": "https://www.icekingmaker.com/plans-pricing", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (24個月期含保固)"}, {"id": "SL-XNT-010", "name": "Hoshizaki 星崎大型製冰機 KMD-270AWB (27期滿贈機)", "brand": "Hoshizaki", "model": "KMD-270AWB", "category": "製冰機", "condition": "租賃", "supplier": "xintai2017", "supplier_name": "新泰餐飲設備", "buy_price": null, "monthly_rent": 4000, "deposit": 24000, "lease_term": 27, "url": "https://xintai2017.com/rental-plan/", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開租賃方案; 滿期贈機押金不退)"}, {"id": "SL-XNT-011", "name": "Hoshizaki 星崎大型製冰機 KMD-201AWB (27期滿贈機)", "brand": "Hoshizaki", "model": "KMD-201AWB", "category": "製冰機", "condition": "租賃", "supplier": "xintai2017", "supplier_name": "新泰餐飲設備", "buy_price": null, "monthly_rent": 3500, "deposit": 21000, "lease_term": 27, "url": "https://xintai2017.com/rental-plan/", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開租賃方案; 滿期贈機押金不退)"}, {"id": "SL-XNT-012", "name": "商用洗碗機 HW-600B PDRT (30期滿贈機)", "brand": "新泰精選", "model": "HW-600B PDRT", "category": "洗碗機", "condition": "租賃", "supplier": "xintai2017", "supplier_name": "新泰餐飲設備", "buy_price": null, "monthly_rent": 4000, "deposit": 15000, "lease_term": 30, "url": "https://xintai2017.com/rental-plan/", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開租賃方案; 滿期贈機押金不退)"}, {"id": "SL-XNT-013", "name": "商用洗碗機 PDW-5400 (30期滿贈機)", "brand": "新泰精選", "model": "PDW-5400", "category": "洗碗機", "condition": "租賃", "supplier": "xintai2017", "supplier_name": "新泰餐飲設備", "buy_price": null, "monthly_rent": 3500, "deposit": 15000, "lease_term": 30, "url": "https://xintai2017.com/rental-plan/", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開租賃方案; 滿期贈機押金不退)"}, {"id": "SL-CYC-006", "name": "卡倫特全自動咖啡機", "brand": "卡倫特", "model": "卡倫特咖啡機", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "cycm", "supplier_name": "創義咖啡機械", "buy_price": 15800, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.cycm.com.tw/shop0.aspx?l=&z=&kind0=94&kind=9999&t=PRODUCTS", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-BJA-007", "name": "Panasonic 國際牌 6人份雙研磨全自動美式咖啡機", "brand": "Panasonic", "model": "NC-A701", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "bijia", "supplier_name": "比價網 price-compass", "buy_price": 5190, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://bijia.tw/c/coffee-machines", "image_url": "", "quote_date": "2026-11-19", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (網購最低公開價)"}, {"id": "SL-BJA-008", "name": "PHILIPS 飛利浦 1+1雙研磨美式咖啡機", "brand": "PHILIPS", "model": "HD7900/50", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "bijia", "supplier_name": "比價網 price-compass", "buy_price": 6990, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://bijia.tw/c/coffee-machines", "image_url": "", "quote_date": "2026-11-26", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (網購最低公開價)"}, {"id": "SL-BJA-009", "name": "Oster 5+隨享義式膠囊兩用咖啡機", "brand": "Oster", "model": "5+隨享義式", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "bijia", "supplier_name": "比價網 price-compass", "buy_price": 6990, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://bijia.tw/c/coffee-machines", "image_url": "", "quote_date": "2026-11-25", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (網購最低公開價)"}, {"id": "SL-BJA-010", "name": "Nespresso Vertuo Up 全自動膠囊咖啡機", "brand": "Nespresso", "model": "Vertuo Up", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "bijia", "supplier_name": "比價網 price-compass", "buy_price": 7400, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://bijia.tw/c/coffee-machines", "image_url": "", "quote_date": "2026-11-19", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (網購最低公開價)"}, {"id": "SL-BJA-011", "name": "Nespresso CitiZ 膠囊咖啡機 (含30顆膠囊)", "brand": "Nespresso", "model": "CitiZ", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "bijia", "supplier_name": "比價網 price-compass", "buy_price": 5699, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://bijia.tw/c/coffee-machines", "image_url": "", "quote_date": "2026-11-26", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (網購最低公開價)"}, {"id": "SL-BJA-012", "name": "日本 Toffy Premium 全自動錐形研磨咖啡機", "brand": "Toffy", "model": "K-CM9", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "bijia", "supplier_name": "比價網 price-compass", "buy_price": 6980, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://bijia.tw/c/coffee-machines", "image_url": "", "quote_date": "2026-11-26", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (網購最低公開價)"}, {"id": "SL-BJA-013", "name": "EM450.M 半自動義式咖啡機", "brand": "EM450", "model": "EM450.M", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "bijia", "supplier_name": "比價網 price-compass", "buy_price": 5990, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://bijia.tw/c/coffee-machines", "image_url": "", "quote_date": "2026-11-24", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (網購最低公開價)"}, {"id": "SL-BJA-014", "name": "喬尼亞 全能美式咖啡機", "brand": "Giaretti/喬尼亞", "model": "全能美式咖啡機", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "bijia", "supplier_name": "比價網 price-compass", "buy_price": 5800, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://bijia.tw/c/coffee-machines", "image_url": "", "quote_date": "2026-11-26", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (網購最低公開價)"}, {"id": "SL-BJA-015", "name": "PRINCESS 荷蘭公主典藏二合一咖啡機 (半自動義/美式)", "brand": "PRINCESS", "model": "249409", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "bijia", "supplier_name": "比價網 price-compass", "buy_price": 4499, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://bijia.tw/c/coffee-machines", "image_url": "", "quote_date": "2026-11-24", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (網購最低公開價)"}, {"id": "SL-BJA-016", "name": "PRINCESS 荷蘭公主不鏽鋼義式濃縮咖啡機", "brand": "PRINCESS", "model": "249416", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "bijia", "supplier_name": "比價網 price-compass", "buy_price": 3499, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://bijia.tw/c/coffee-machines", "image_url": "", "quote_date": "2026-11-25", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (網購最低公開價)"}, {"id": "SL-BJA-017", "name": "PHILIPS 飛利浦手沖美式咖啡機", "brand": "PHILIPS", "model": "HD7781", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "bijia", "supplier_name": "比價網 price-compass", "buy_price": 4099, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://bijia.tw/c/coffee-machines", "image_url": "", "quote_date": "2026-11-25", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (網購最低公開價)"}, {"id": "SL-BJA-018", "name": "Sunbeam 極速冷萃咖啡機", "brand": "Sunbeam", "model": "Cold Brew", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "bijia", "supplier_name": "比價網 price-compass", "buy_price": 1990, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://bijia.tw/c/coffee-machines", "image_url": "", "quote_date": "2026-11-26", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (網購最低公開價)"}, {"id": "SL-BJA-019", "name": "FELLOW ODE 電動咖啡磨豆機 GEN2 (黑)", "brand": "FELLOW", "model": "ODE GEN2", "category": "磨豆機", "condition": "全新", "supplier": "bijia", "supplier_name": "比價網 price-compass", "buy_price": 13980, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://bijia.tw/c/coffee-grinders", "image_url": "", "quote_date": "2026-11-25", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (網購最低公開價)"}, {"id": "SL-BJA-020", "name": "楊家飛馬牌 690N 螺旋平刀電動磨豆機", "brand": "飛馬牌", "model": "690N", "category": "磨豆機", "condition": "全新", "supplier": "bijia", "supplier_name": "比價網 price-compass", "buy_price": 6890, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://bijia.tw/c/coffee-grinders", "image_url": "", "quote_date": "2026-11-25", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (網購最低公開價)"}, {"id": "SL-BJA-021", "name": "飛馬牌咖啡磨豆機 601N", "brand": "飛馬牌", "model": "601N", "category": "磨豆機", "condition": "全新", "supplier": "bijia", "supplier_name": "比價網 price-compass", "buy_price": 5599, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://bijia.tw/c/coffee-grinders", "image_url": "", "quote_date": "2026-11-25", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (網購最低公開價)"}, {"id": "SL-BJA-022", "name": "楊家飛馬牌咖啡磨豆機 500N", "brand": "飛馬牌", "model": "500N", "category": "磨豆機", "condition": "全新", "supplier": "bijia", "supplier_name": "比價網 price-compass", "buy_price": 5299, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://bijia.tw/c/coffee-grinders", "image_url": "", "quote_date": "2026-11-24", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (網購最低公開價)"}, {"id": "SL-BJA-023", "name": "飛馬牌咖啡磨豆機 610N 鬼齒刀盤", "brand": "飛馬牌", "model": "610N", "category": "磨豆機", "condition": "全新", "supplier": "bijia", "supplier_name": "比價網 price-compass", "buy_price": 3999, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://bijia.tw/c/coffee-grinders", "image_url": "", "quote_date": "2026-11-25", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (網購最低公開價)"}, {"id": "SL-BJA-024", "name": "寶馬牌 PearlHorse 專業電動咖啡磨豆機", "brand": "寶馬牌", "model": "SHW-588", "category": "磨豆機", "condition": "全新", "supplier": "bijia", "supplier_name": "比價網 price-compass", "buy_price": 3450, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://bijia.tw/c/coffee-grinders", "image_url": "", "quote_date": "2026-11-25", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (網購最低公開價)"}, {"id": "SL-BJA-025", "name": "泰摩栗子 S3 手搖磨豆機", "brand": "泰摩 TIMEMORE", "model": "栗子 S3", "category": "磨豆機", "condition": "全新", "supplier": "bijia", "supplier_name": "比價網 price-compass", "buy_price": 3680, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://bijia.tw/c/coffee-grinders", "image_url": "", "quote_date": "2026-11-25", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (網購最低公開價)"}, {"id": "SL-BJA-026", "name": "Cuisinart 美膳雅圓錐式18段咖啡磨豆機", "brand": "Cuisinart", "model": "CBM-18NTW", "category": "磨豆機", "condition": "全新", "supplier": "bijia", "supplier_name": "比價網 price-compass", "buy_price": 2549, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://bijia.tw/c/coffee-grinders", "image_url": "", "quote_date": "2026-11-25", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (網購最低公開價)"}, {"id": "SL-BJA-027", "name": "JURA 優瑞咖啡機牛奶冰箱", "brand": "JURA", "model": "優瑞牛奶冰箱", "category": "冰箱及冷藏冷凍設備", "condition": "全新", "supplier": "bijia", "supplier_name": "比價網 price-compass", "buy_price": 28000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://bijia.tw/c/refrigerators", "image_url": "", "quote_date": "2026-11-25", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (網購最低公開價)"}, {"id": "SL-BJA-028", "name": "Panasonic 國際牌 650公升雙門變頻冰箱", "brand": "Panasonic", "model": "NR-B65CV-S", "category": "冰箱及冷藏冷凍設備", "condition": "全新", "supplier": "bijia", "supplier_name": "比價網 price-compass", "buy_price": 27899, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://bijia.tw/c/refrigerators", "image_url": "", "quote_date": "2026-11-22", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (網購最低公開價)"}, {"id": "SL-BJA-029", "name": "Panasonic 國際牌 325L 變頻雙門冰箱 (鑽石黑)", "brand": "Panasonic", "model": "NR-B331VG-X1", "category": "冰箱及冷藏冷凍設備", "condition": "全新", "supplier": "bijia", "supplier_name": "比價網 price-compass", "buy_price": 24130, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://bijia.tw/c/refrigerators", "image_url": "", "quote_date": "2026-11-21", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (網購最低公開價)"}, {"id": "SL-BJA-030", "name": "SHARP 夏普 471公升雙門變頻冰箱", "brand": "SHARP", "model": "SJ-PX48-WH", "category": "冰箱及冷藏冷凍設備", "condition": "全新", "supplier": "bijia", "supplier_name": "比價網 price-compass", "buy_price": 28800, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://bijia.tw/c/refrigerators", "image_url": "", "quote_date": "2026-11-24", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (網購最低公開價)"}, {"id": "SL-BJA-031", "name": "SHARP 夏普 360公升一級能效雙門冰箱", "brand": "SHARP", "model": "SJ-PX36-SL", "category": "冰箱及冷藏冷凍設備", "condition": "全新", "supplier": "bijia", "supplier_name": "比價網 price-compass", "buy_price": 22800, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://bijia.tw/c/refrigerators", "image_url": "", "quote_date": "2026-11-24", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (網購最低公開價)"}, {"id": "SL-BJA-032", "name": "HITACHI 日立 399公升變頻兩門冰箱", "brand": "HITACHI", "model": "HRTN6443S", "category": "冰箱及冷藏冷凍設備", "condition": "全新", "supplier": "bijia", "supplier_name": "比價網 price-compass", "buy_price": 19900, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://bijia.tw/c/refrigerators", "image_url": "", "quote_date": "2026-11-24", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (網購最低公開價)"}, {"id": "SL-BJA-033", "name": "Electrolux 伊萊克斯 346公升 AI變頻雙門冰箱", "brand": "Electrolux", "model": "EBM3402L-W", "category": "冰箱及冷藏冷凍設備", "condition": "全新", "supplier": "bijia", "supplier_name": "比價網 price-compass", "buy_price": 22999, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://bijia.tw/c/refrigerators", "image_url": "", "quote_date": "2026-11-23", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (網購最低公開價)"}, {"id": "SL-BJA-034", "name": "LG 315公升智慧變頻雙門冰箱", "brand": "LG", "model": "315L雙門變頻", "category": "冰箱及冷藏冷凍設備", "condition": "全新", "supplier": "bijia", "supplier_name": "比價網 price-compass", "buy_price": 17999, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://bijia.tw/c/refrigerators", "image_url": "", "quote_date": "2026-11-24", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (網購最低公開價)"}, {"id": "SL-BJA-035", "name": "Novis 多功能果汁機 S1", "brand": "Novis", "model": "S1", "category": "果汁機及調理機", "condition": "全新", "supplier": "bijia", "supplier_name": "比價網 price-compass", "buy_price": 17499, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://bijia.tw/c/blenders", "image_url": "", "quote_date": "2026-12-12", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (網購最低公開價)"}, {"id": "SL-BJA-036", "name": "DIKE 雪泥冰沙機果汁機", "brand": "DIKE", "model": "HKE430BK", "category": "果汁機及調理機", "condition": "全新", "supplier": "bijia", "supplier_name": "比價網 price-compass", "buy_price": 8910, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://bijia.tw/p/bfebc725-0e29-49b2-bf6c-9fa461d7dbab", "image_url": "", "quote_date": "2026-12-08", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (網購最低公開價)"}, {"id": "SL-BJA-037", "name": "Electrolux 伊萊克斯極致美味700 破壁調理果汁機", "brand": "Electrolux", "model": "E7TB1-711P", "category": "果汁機及調理機", "condition": "全新", "supplier": "bijia", "supplier_name": "比價網 price-compass", "buy_price": 6990, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://bijia.tw/c/blenders", "image_url": "", "quote_date": "2026-12-11", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (網購最低公開價)"}, {"id": "SL-BJA-038", "name": "Electrolux 伊萊克斯極致美味500 蔬果調理果汁機", "brand": "Electrolux", "model": "E5TB1-702K", "category": "果汁機及調理機", "condition": "全新", "supplier": "bijia", "supplier_name": "比價網 price-compass", "buy_price": 2529, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://bijia.tw/c/blenders", "image_url": "", "quote_date": "2026-12-12", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (網購最低公開價)"}, {"id": "SL-BJA-039", "name": "BEST 貝斯特嵌入式 3D 旋風烤箱", "brand": "BEST", "model": "OV-367", "category": "烤箱", "condition": "全新", "supplier": "bijia", "supplier_name": "比價網 price-compass", "buy_price": 29000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://bijia.tw/c/ovens", "image_url": "", "quote_date": "2026-11-21", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (網購最低公開價)"}, {"id": "SL-BJA-040", "name": "Cuisinart 美膳雅 26L 十合一數位氣炸烤箱", "brand": "Cuisinart", "model": "TOA-110TW", "category": "烤箱", "condition": "全新", "supplier": "bijia", "supplier_name": "比價網 price-compass", "buy_price": 7980, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://bijia.tw/c/ovens", "image_url": "", "quote_date": "2026-11-23", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (網購最低公開價)"}, {"id": "SL-BJA-041", "name": "晶工牌 38L 雙溫控旋風電烤箱", "brand": "晶工牌", "model": "JK-8380", "category": "烤箱", "condition": "全新", "supplier": "bijia", "supplier_name": "比價網 price-compass", "buy_price": 5380, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://bijia.tw/c/ovens", "image_url": "", "quote_date": "2026-11-24", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (網購最低公開價)"}, {"id": "SL-BJA-042", "name": "尚朋堂商業用雙層鏡面烤箱", "brand": "尚朋堂", "model": "SO-9546DC", "category": "烤箱", "condition": "全新", "supplier": "bijia", "supplier_name": "比價網 price-compass", "buy_price": 3980, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://bijia.tw/c/ovens", "image_url": "", "quote_date": "2026-11-23", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (網購最低公開價)"}, {"id": "SL-BJA-043", "name": "Panasonic 國際牌 20公升電烤箱", "brand": "Panasonic", "model": "NB-H2001", "category": "烤箱", "condition": "全新", "supplier": "bijia", "supplier_name": "比價網 price-compass", "buy_price": 2100, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://bijia.tw/c/ovens", "image_url": "", "quote_date": "2026-11-19", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (網購最低公開價)"}, {"id": "SL-CFJ-001", "name": "La Marzocco Strada X 雙鍋爐半自動咖啡機", "brand": "La Marzocco", "model": "Strada X", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "coffeej", "supplier_name": "咖啡匠 CoffeeJ", "buy_price": 499000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.coffeej.com.tw/products-59.html", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-CFJ-002", "name": "La Marzocco Linea Classic S 雙鍋爐半自動咖啡機", "brand": "La Marzocco", "model": "Linea Classic S", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "coffeej", "supplier_name": "咖啡匠 CoffeeJ", "buy_price": 262000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.coffeej.com.tw/products-59.html", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-CFJ-003", "name": "La Marzocco Linea PB X 雙孔義式咖啡機", "brand": "La Marzocco", "model": "Linea PB X", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "coffeej", "supplier_name": "咖啡匠 CoffeeJ", "buy_price": 350000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.coffeej.com.tw/products-59.html", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-CFJ-004", "name": "La Marzocco GB5 X / GB5 S 雙孔半自動咖啡機", "brand": "La Marzocco", "model": "GB5 X", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "coffeej", "supplier_name": "咖啡匠 CoffeeJ", "buy_price": 368000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.coffeej.com.tw/products-59.html", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-CFJ-005", "name": "La Marzocco LEVA X / S 拉桿式咖啡機", "brand": "La Marzocco", "model": "LEVA X", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "coffeej", "supplier_name": "咖啡匠 CoffeeJ", "buy_price": 370000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.coffeej.com.tw/products-59.html", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-CFJ-006", "name": "La Marzocco GS3 AV / MP 義式半自動咖啡機", "brand": "La Marzocco", "model": "GS3 AV/MP", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "coffeej", "supplier_name": "咖啡匠 CoffeeJ", "buy_price": 223000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.coffeej.com.tw/products-59.html", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-CFJ-007", "name": "La Marzocco Linea Mini R 雙鍋爐咖啡機", "brand": "La Marzocco", "model": "Linea Mini R", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "coffeej", "supplier_name": "咖啡匠 CoffeeJ", "buy_price": 175000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.coffeej.com.tw/products-59.html", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-CFJ-008", "name": "Mahlkönig X64 SD 單劑量磨豆機", "brand": "Mahlkönig", "model": "X64 SD", "category": "磨豆機", "condition": "全新", "supplier": "coffeej", "supplier_name": "咖啡匠 CoffeeJ", "buy_price": 23000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.coffeej.com.tw/products-31.html", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-CFJ-009", "name": "Mahlkönig EK43 / EK43S 商用磨豆機", "brand": "Mahlkönig", "model": "EK43/EK43S", "category": "磨豆機", "condition": "全新", "supplier": "coffeej", "supplier_name": "咖啡匠 CoffeeJ", "buy_price": 105000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.coffeej.com.tw/products-31.html", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-C93-001", "name": "Hiroia SAMANTHA II 商用智慧自動手沖咖啡機", "brand": "Hiroia", "model": "SAMANTHA II", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "coffee93", "supplier_name": "93咖啡設備", "buy_price": 50000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.93coffee.tw/collections/coffee-equipment-instruments", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-C93-002", "name": "Hiroia Hikaru V60 智慧自動手沖咖啡機", "brand": "Hiroia", "model": "Hikaru V60", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "coffee93", "supplier_name": "93咖啡設備", "buy_price": 25000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.93coffee.tw/collections/coffee-equipment-instruments", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-C93-003", "name": "VETTI+ VPH 全自動咖啡機", "brand": "VETTI+", "model": "VPH", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "coffee93", "supplier_name": "93咖啡設備", "buy_price": 26800, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.93coffee.tw/collections/coffee-equipment-instruments", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-C93-004", "name": "Philips 飛利浦全自動義式咖啡機 EP1221/64", "brand": "PHILIPS", "model": "EP1221/64", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "coffee93", "supplier_name": "93咖啡設備", "buy_price": 12900, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.93coffee.tw/collections/coffee-equipment-instruments", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-C93-005", "name": "Delonghi 迪朗奇全自動義式咖啡機 ECAM220.80.SB", "brand": "DeLonghi", "model": "ECAM220.80.SB", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "coffee93", "supplier_name": "93咖啡設備", "buy_price": 25900, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.93coffee.tw/collections/coffee-equipment-instruments", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-C93-006", "name": "LX ITALIA Edison 65 / 65 SD 義式磨豆機 110v", "brand": "LX ITALIA", "model": "Edison 65", "category": "磨豆機", "condition": "全新", "supplier": "coffee93", "supplier_name": "93咖啡設備", "buy_price": 29800, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.93coffee.tw/collections/coffee-equipment-instruments", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-C93-007", "name": "GAGGIA 義式全自動咖啡機爵品型", "brand": "GAGGIA", "model": "MAGENTA PRESTIGE", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "coffee93", "supplier_name": "93咖啡設備", "buy_price": 49800, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.93coffee.tw/collections/coffee-equipment-instruments", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-C93-008", "name": "SOLIS BARISTA PERFETTA PLUS 半自動義式咖啡機", "brand": "SOLIS", "model": "TYP1170", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "coffee93", "supplier_name": "93咖啡設備", "buy_price": 12500, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.93coffee.tw/collections/coffee-equipment-instruments", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-C93-009", "name": "Solis Grind & Infuse Perfetta 半自動義式咖啡機", "brand": "SOLIS", "model": "TYP1019", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "coffee93", "supplier_name": "93咖啡設備", "buy_price": 23000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.93coffee.tw/collections/coffee-equipment-instruments", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-C93-010", "name": "FAEMA E61 Cult 1Gr 單孔半自動咖啡機", "brand": "FAEMA", "model": "E61 Cult 1Gr", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "coffee93", "supplier_name": "93咖啡設備", "buy_price": 180000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.93coffee.tw/collections/coffee-equipment-instruments", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-C93-011", "name": "愛科濾淨 EVERPOLL 經典複合淨水器 黑武士", "brand": "EVERPOLL", "model": "DCP-3000HA", "category": "淨水設備", "condition": "全新", "supplier": "coffee93", "supplier_name": "93咖啡設備", "buy_price": 9000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.93coffee.tw/collections/coffee-equipment-instruments", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-C93-012", "name": "Dr.Coffee Coffee Express 全自動電腦咖啡機", "brand": "Dr.Coffee", "model": "Coffee Express", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "coffee93", "supplier_name": "93咖啡設備", "buy_price": 160000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.93coffee.tw/collections/coffee-equipment-instruments", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-C93-013", "name": "愛科濾淨 EVERPOLL 多功能商用全效淨水系統", "brand": "EVERPOLL", "model": "CM2-MF330", "category": "淨水設備", "condition": "全新", "supplier": "coffee93", "supplier_name": "93咖啡設備", "buy_price": 13000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.93coffee.tw/collections/coffee-equipment-instruments", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-C93-014", "name": "愛科濾淨 EVERPOLL 商用可調式RO淨水系統+前置", "brand": "EVERPOLL", "model": "RO-1500S+AHP-150", "category": "淨水設備", "condition": "全新", "supplier": "coffee93", "supplier_name": "93咖啡設備", "buy_price": 55800, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.93coffee.tw/collections/coffee-equipment-instruments", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-C93-015", "name": "愛科濾淨 EVERPOLL 櫥下型雙溫無壓飲水機", "brand": "EVERPOLL", "model": "EP-168", "category": "淨水設備", "condition": "全新", "supplier": "coffee93", "supplier_name": "93咖啡設備", "buy_price": 17500, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.93coffee.tw/collections/coffee-equipment-instruments", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-C93-016", "name": "愛科濾淨 EVERPOLL 智能櫥下型三溫UV觸控飲水機", "brand": "EVERPOLL", "model": "EVB-398", "category": "淨水設備", "condition": "全新", "supplier": "coffee93", "supplier_name": "93咖啡設備", "buy_price": 39000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.93coffee.tw/collections/coffee-equipment-instruments", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-C93-017", "name": "FELLOW AIDEN 精準手沖咖啡機 (1-10人份)", "brand": "FELLOW", "model": "AIDEN", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "coffee93", "supplier_name": "93咖啡設備", "buy_price": 14980, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.93coffee.tw/collections/coffee-equipment-instruments", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-C93-018", "name": "Ditting 807 Lab Sweet 商用磨豆機 80mm", "brand": "Ditting", "model": "807 Lab Sweet", "category": "磨豆機", "condition": "全新", "supplier": "coffee93", "supplier_name": "93咖啡設備", "buy_price": 105000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.93coffee.tw/collections/coffee-equipment-instruments", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-C93-019", "name": "La Marzocco KB 90 雙孔半自動咖啡機", "brand": "La Marzocco", "model": "KB 90", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "coffee93", "supplier_name": "93咖啡設備", "buy_price": 460000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.93coffee.tw/collections/coffee-equipment-instruments", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-ELF-001", "name": "GPLUS GP小冰快微電腦全自動製冰機 (白)", "brand": "GPLUS", "model": "GP-IM01WH", "category": "製冰機", "condition": "全新", "supplier": "elifemall", "supplier_name": "全國電子線上購物", "buy_price": 2888, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.elifemall.com.tw/autopage/%E8%A3%BD%E5%86%B0%E6%A9%9F", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-ELF-002", "name": "GPLUS GP小冰快2 微電腦全自動製冰機 (黑)", "brand": "GPLUS", "model": "GP-IM02BK", "category": "製冰機", "condition": "全新", "supplier": "elifemall", "supplier_name": "全國電子線上購物", "buy_price": 3250, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.elifemall.com.tw/autopage/%E8%A3%BD%E5%86%B0%E6%A9%9F", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-ELF-003", "name": "GPLUS GP尊爵晶鑽冰微電腦全自動製冰機", "brand": "GPLUS", "model": "GP-IM03", "category": "製冰機", "condition": "全新", "supplier": "elifemall", "supplier_name": "全國電子線上購物", "buy_price": 8980, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.elifemall.com.tw/autopage/%E8%A3%BD%E5%86%B0%E6%A9%9F", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-ELF-004", "name": "mabe 美寶家電 565L 法式三門冰箱", "brand": "mabe", "model": "IWO19JSPFSS", "category": "冰箱及冷藏冷凍設備", "condition": "全新", "supplier": "elifemall", "supplier_name": "全國電子線上購物", "buy_price": 119000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.elifemall.com.tw/autopage/%E8%A3%BD%E5%86%B0%E6%A9%9F", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-ELF-005", "name": "德國 LIEBHERR 213公升全嵌式冷凍櫃", "brand": "LIEBHERR", "model": "SIFNH5188", "category": "冰箱及冷藏冷凍設備", "condition": "全新", "supplier": "elifemall", "supplier_name": "全國電子線上購物", "buy_price": 120500, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.elifemall.com.tw/autopage/%E8%A3%BD%E5%86%B0%E6%A9%9F", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-ELF-006", "name": "德國 LIEBHERR 271獨立式冷凍櫃", "brand": "LIEBHERR", "model": "SFNSDH5227", "category": "冰箱及冷藏冷凍設備", "condition": "全新", "supplier": "elifemall", "supplier_name": "全國電子線上購物", "buy_price": 120000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.elifemall.com.tw/autopage/%E8%A3%BD%E5%86%B0%E6%A9%9F", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-ELF-007", "name": "聲寶製冰機 KJ-CF12R", "brand": "SAMPO 聲寶", "model": "KJ-CF12R", "category": "製冰機", "condition": "全新", "supplier": "elifemall", "supplier_name": "全國電子線上購物", "buy_price": 3590, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.elifemall.com.tw/autopage/%E8%A3%BD%E5%86%B0%E6%A9%9F", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (官網公開報價)"}, {"id": "SL-PCH-001", "name": "PHILIPS 飛利浦 Baristina 一滑極萃義式咖啡機", "brand": "PHILIPS", "model": "BAR302/20", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "pchome24h", "supplier_name": "PChome 24h購物", "buy_price": 12900, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://24h.pchome.com.tw/store/DMAT08", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (PChome 24h 公開報價)"}, {"id": "SL-PCH-002", "name": "PHILIPS 飛利浦雙溫萃取全自動義式咖啡機", "brand": "PHILIPS", "model": "EP3326/94", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "pchome24h", "supplier_name": "PChome 24h購物", "buy_price": 12367, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://24h.pchome.com.tw/store/DMAT08", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (PChome 24h 公開報價)"}, {"id": "SL-PCH-003", "name": "PHILIPS 飛利浦 LatteGo 雙溫萃取全自動義式咖啡機", "brand": "PHILIPS", "model": "EP3347", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "pchome24h", "supplier_name": "PChome 24h購物", "buy_price": 19900, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://24h.pchome.com.tw/store/DMAT08", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (PChome 24h 公開報價)"}, {"id": "SL-PCH-004", "name": "Jura GIGA X8C 商用全自動咖啡機", "brand": "JURA", "model": "GIGA X8C", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "pchome24h", "supplier_name": "PChome 24h購物", "buy_price": 211200, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://24h.pchome.com.tw/store/DMAT08", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (PChome 24h 公開報價)"}, {"id": "SL-PCH-005", "name": "Jura GIGA X3C 商用全自動咖啡機", "brand": "JURA", "model": "GIGA X3C", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "pchome24h", "supplier_name": "PChome 24h購物", "buy_price": 158400, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://24h.pchome.com.tw/store/DMAT08", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (PChome 24h 公開報價)"}, {"id": "SL-PCH-006", "name": "Jura WE8 全自動義式咖啡機+牛奶小冰箱組", "brand": "JURA", "model": "WE8", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "pchome24h", "supplier_name": "PChome 24h購物", "buy_price": 89242, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://24h.pchome.com.tw/store/DMAT08", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (PChome 24h 公開報價)"}, {"id": "SL-PCH-007", "name": "Jura ENA 4 全自動咖啡機", "brand": "JURA", "model": "ENA 4", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "pchome24h", "supplier_name": "PChome 24h購物", "buy_price": 34232, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://24h.pchome.com.tw/store/DMAT08", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (PChome 24h 公開報價)"}, {"id": "SL-PCH-008", "name": "GAGGIA ANIMA DELUXE 絢耀型全自動義式咖啡機", "brand": "GAGGIA", "model": "ANIMA DELUXE", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "pchome24h", "supplier_name": "PChome 24h購物", "buy_price": 32900, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://24h.pchome.com.tw/store/DMAT08", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (PChome 24h 公開報價)"}, {"id": "SL-PCH-009", "name": "GAGGIA MAGENTA PLUS 爵韻型全自動義式咖啡機", "brand": "GAGGIA", "model": "MAGENTA PLUS", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "pchome24h", "supplier_name": "PChome 24h購物", "buy_price": 35900, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://24h.pchome.com.tw/store/DMAT08", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (PChome 24h 公開報價)"}, {"id": "SL-PCH-010", "name": "GAGGIA ANIMA PRESTIGE 卓耀型全自動義式咖啡機", "brand": "GAGGIA", "model": "ANIMA PRESTIGE", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "pchome24h", "supplier_name": "PChome 24h購物", "buy_price": 44800, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://24h.pchome.com.tw/store/DMAT08", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (PChome 24h 公開報價)"}, {"id": "SL-PCH-011", "name": "GAGGIA 義大利 CLASSIC 專業半自動咖啡機", "brand": "GAGGIA", "model": "HG0195WH", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "pchome24h", "supplier_name": "PChome 24h購物", "buy_price": 19800, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://24h.pchome.com.tw/store/DMAT09", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (PChome 24h 公開報價)"}, {"id": "SL-PCH-012", "name": "DeLonghi 迪朗奇 ECAM 290.84.SB 全自動義式咖啡機", "brand": "DeLonghi", "model": "ECAM 290.84.SB", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "pchome24h", "supplier_name": "PChome 24h購物", "buy_price": 33900, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://24h.pchome.com.tw/store/DMAT08", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (PChome 24h 公開報價)"}, {"id": "SL-PCH-013", "name": "DeLonghi 迪朗奇 ECAM 290.43.SB 全自動義式咖啡機", "brand": "DeLonghi", "model": "ECAM 290.43.SB", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "pchome24h", "supplier_name": "PChome 24h購物", "buy_price": 23900, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://24h.pchome.com.tw/store/DMAT08", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (PChome 24h 公開報價)"}, {"id": "SL-PCH-014", "name": "DeLonghi 迪朗奇 EC9255M 半自動義式咖啡機", "brand": "DeLonghi", "model": "EC9255M", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "pchome24h", "supplier_name": "PChome 24h購物", "buy_price": 25900, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://24h.pchome.com.tw/store/DMAT09", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (PChome 24h 公開報價)"}, {"id": "SL-PCH-015", "name": "DeLonghi 迪朗奇 EC890.M 義享雙萃半自動咖啡機", "brand": "DeLonghi", "model": "EC890.M", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "pchome24h", "supplier_name": "PChome 24h購物", "buy_price": 9990, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://24h.pchome.com.tw/store/DMAT09", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (PChome 24h 公開報價)"}, {"id": "SL-PCH-016", "name": "ascaso Dream 義式半自動玩家型咖啡機", "brand": "ascaso", "model": "Dream", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "pchome24h", "supplier_name": "PChome 24h購物", "buy_price": 29500, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://24h.pchome.com.tw/store/DMAT09", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (PChome 24h 公開報價)"}, {"id": "SL-PCH-017", "name": "RANCILIO Silvia Pro X 雙鍋爐半自動咖啡機", "brand": "RANCILIO", "model": "Silvia Pro X", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "pchome24h", "supplier_name": "PChome 24h購物", "buy_price": 56000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://24h.pchome.com.tw/store/DMAT09", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (PChome 24h 公開報價)"}, {"id": "SL-PCH-018", "name": "RANCILIO Silvia 單鍋爐單孔半自動咖啡機", "brand": "RANCILIO", "model": "Silvia", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "pchome24h", "supplier_name": "PChome 24h購物", "buy_price": 27000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://24h.pchome.com.tw/store/DMAT09", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (PChome 24h 公開報價)"}, {"id": "SL-PCH-019", "name": "GE 奇異 Profile 全自動義式咖啡機", "brand": "GE", "model": "P7CEBBS6RBB TW", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "pchome24h", "supplier_name": "PChome 24h購物", "buy_price": 17114, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://24h.pchome.com.tw/store/DMAT09", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (PChome 24h 公開報價)"}, {"id": "SL-PCH-020", "name": "飛馬牌 908N 營業用義式咖啡磨豆機", "brand": "飛馬牌", "model": "908N", "category": "磨豆機", "condition": "全新", "supplier": "pchome24h", "supplier_name": "PChome 24h購物", "buy_price": 15300, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://24h.pchome.com.tw/store/DMAT13", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (PChome 24h 公開報價)"}, {"id": "SL-PCH-021", "name": "BARATZA SETTE 270Wi 定重量定量磨豆機", "brand": "BARATZA", "model": "SETTE 270Wi", "category": "磨豆機", "condition": "全新", "supplier": "pchome24h", "supplier_name": "PChome 24h購物", "buy_price": 19800, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://24h.pchome.com.tw/store/DMAT13", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (PChome 24h 公開報價)"}, {"id": "SL-PCH-022", "name": "BARATZA ENCORE ESP 電動咖啡磨豆機", "brand": "BARATZA", "model": "ENCORE ESP", "category": "磨豆機", "condition": "全新", "supplier": "pchome24h", "supplier_name": "PChome 24h購物", "buy_price": 7813, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://24h.pchome.com.tw/store/DMAT13", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (PChome 24h 公開報價)"}, {"id": "SL-PCH-023", "name": "MAHLKONIG EK43S 磨豆機 220V 白", "brand": "MAHLKONIG", "model": "EK43S (HG0429W)", "category": "磨豆機", "condition": "全新", "supplier": "pchome24h", "supplier_name": "PChome 24h購物", "buy_price": 108000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://24h.pchome.com.tw/store/DMAT13", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (PChome 24h 公開報價)"}, {"id": "SL-PCH-024", "name": "WPM ZD-17OD 電動磨豆機 110V", "brand": "WPM", "model": "ZD-17OD", "category": "磨豆機", "condition": "全新", "supplier": "pchome24h", "supplier_name": "PChome 24h購物", "buy_price": 12800, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://24h.pchome.com.tw/store/DMAT13", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (PChome 24h 公開報價)"}, {"id": "SL-PCH-025", "name": "F64SR 電動磨豆機 (銀色)", "brand": "Fiorenzato", "model": "F64SR", "category": "磨豆機", "condition": "全新", "supplier": "pchome24h", "supplier_name": "PChome 24h購物", "buy_price": 27000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://24h.pchome.com.tw/store/DMAT13", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (PChome 24h 公開報價)"}, {"id": "SL-PCH-026", "name": "FELLOW Opus 錐刀磨豆機", "brand": "FELLOW", "model": "FLOP-BK01T", "category": "磨豆機", "condition": "全新", "supplier": "pchome24h", "supplier_name": "PChome 24h購物", "buy_price": 6111, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://24h.pchome.com.tw/store/DMAT13", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (PChome 24h 公開報價)"}, {"id": "SL-PCH-027", "name": "飛鷹牌磨豆機 CM-300A (台灣製造)", "brand": "飛鷹牌", "model": "CM-300A", "category": "磨豆機", "condition": "全新", "supplier": "pchome24h", "supplier_name": "PChome 24h購物", "buy_price": 3000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://24h.pchome.com.tw/store/DMAT13", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (PChome 24h 公開報價)"}, {"id": "SL-PCH-028", "name": "goat story Arco 2合1外調式電動手搖磨豆機", "brand": "goat story", "model": "Arco 2in1", "category": "磨豆機", "condition": "全新", "supplier": "pchome24h", "supplier_name": "PChome 24h購物", "buy_price": 18800, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://24h.pchome.com.tw/store/DMAT13", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (PChome 24h 公開報價)"}, {"id": "SL-MMO-001", "name": "LGS 兩用型商用製冰機 (日產40kg/可外接自來水)", "brand": "LGS", "model": "40KG商用製冰機", "category": "製冰機", "condition": "全新", "supplier": "momoshop", "supplier_name": "momo購物網", "buy_price": 11437, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.momoshop.com.tw/best-sellers?cn=1000300016", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (momo購物網公開報價)"}, {"id": "SL-MMO-002", "name": "KOHZII 康馳 24H透明冰全自動製冰機", "brand": "KOHZII 康馳", "model": "KIM2000", "category": "製冰機", "condition": "全新", "supplier": "momoshop", "supplier_name": "momo購物網", "buy_price": 7280, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.momoshop.com.tw/best-sellers?cn=1000300016", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (momo購物網公開報價)"}, {"id": "SL-MMO-003", "name": "KOHZII 康馳 小鑽冰全自動製冰機", "brand": "KOHZII 康馳", "model": "KIM1511", "category": "製冰機", "condition": "全新", "supplier": "momoshop", "supplier_name": "momo購物網", "buy_price": 5903, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.momoshop.com.tw/best-sellers?cn=1000300016", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (momo購物網公開報價)"}, {"id": "SL-MMO-004", "name": "KOHZII 康馳 小鑽冰顆粒冰製冰機", "brand": "KOHZII 康馳", "model": "KIM1510", "category": "製冰機", "condition": "全新", "supplier": "momoshop", "supplier_name": "momo購物網", "buy_price": 4785, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.momoshop.com.tw/best-sellers?cn=1000300016", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (momo購物網公開報價)"}, {"id": "SL-MMO-005", "name": "SANSUI 山水 小啵冰全自動急速製冰機", "brand": "SANSUI 山水", "model": "SIC-NB01", "category": "製冰機", "condition": "全新", "supplier": "momoshop", "supplier_name": "momo購物網", "buy_price": 5488, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.momoshop.com.tw/best-sellers?cn=1000300016", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (momo購物網公開報價)"}, {"id": "SL-MMO-006", "name": "HIZOSUN 旗艦全自動不鏽鋼製冰機", "brand": "HIZOSUN", "model": "IM-2510HB", "category": "製冰機", "condition": "全新", "supplier": "momoshop", "supplier_name": "momo購物網", "buy_price": 2990, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.momoshop.com.tw/best-sellers?cn=1000300016", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (momo購物網公開報價)"}, {"id": "SL-MMO-007", "name": "KOHZII 康馳 UV全自動製冰機", "brand": "KOHZII 康馳", "model": "KIM1200", "category": "製冰機", "condition": "全新", "supplier": "momoshop", "supplier_name": "momo購物網", "buy_price": 2819, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.momoshop.com.tw/best-sellers?cn=1000300016", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (momo購物網公開報價)"}, {"id": "SL-MMO-008", "name": "SAMPO 聲寶 微電腦全自動快速製冰機", "brand": "SAMPO 聲寶", "model": "KJ-CF12R", "category": "製冰機", "condition": "全新", "supplier": "momoshop", "supplier_name": "momo購物網", "buy_price": 3990, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.momoshop.com.tw/best-sellers?cn=1000300016", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (momo購物網公開報價)"}, {"id": "SL-MMO-009", "name": "SAMPO 聲寶 小冰樂全自動急速製冰機", "brand": "SAMPO 聲寶", "model": "KJ-BA11R", "category": "製冰機", "condition": "全新", "supplier": "momoshop", "supplier_name": "momo購物網", "buy_price": 1999, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.momoshop.com.tw/best-sellers?cn=1000300016", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (momo購物網公開報價)"}, {"id": "SL-MMO-010", "name": "Mahlkonig X64 SD 磨豆機 (贈電子秤)", "brand": "Mahlkönig", "model": "X64 SD", "category": "磨豆機", "condition": "全新", "supplier": "momoshop", "supplier_name": "momo購物網", "buy_price": 23000, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.momoshop.com.tw/best-sellers?cn=1000300025", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (momo購物網公開報價)"}, {"id": "SL-MMO-011", "name": "TIMEMORE 泰摩 BRICKS 電動磨豆機", "brand": "泰摩 TIMEMORE", "model": "TEGB01S", "category": "磨豆機", "condition": "全新", "supplier": "momoshop", "supplier_name": "momo購物網", "buy_price": 5980, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.momoshop.com.tw/best-sellers?cn=1000300025", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (momo購物網公開報價)"}, {"id": "SL-MMO-012", "name": "飛馬 小飛馬磨豆機 610N 鬼齒刀盤", "brand": "飛馬牌", "model": "610N", "category": "磨豆機", "condition": "全新", "supplier": "momoshop", "supplier_name": "momo購物網", "buy_price": 3810, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.momoshop.com.tw/best-sellers?cn=1000300025", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (momo購物網公開報價)"}, {"id": "SL-MMO-013", "name": "飛馬牌 咖啡磨豆機 600N (110V)", "brand": "飛馬牌", "model": "600N", "category": "磨豆機", "condition": "全新", "supplier": "momoshop", "supplier_name": "momo購物網", "buy_price": 3280, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.momoshop.com.tw/best-sellers?cn=1000300025", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (momo購物網公開報價)"}, {"id": "SL-MMO-014", "name": "德國 ROMMELSBACHER 乾濕雙杯多功能研磨機", "brand": "ROMMELSBACHER", "model": "EGK 200", "category": "磨豆機", "condition": "全新", "supplier": "momoshop", "supplier_name": "momo購物網", "buy_price": 1680, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.momoshop.com.tw/best-sellers?cn=1000300025", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (momo購物網公開報價)"}, {"id": "SL-MMO-015", "name": "recolte 麗克特 錐形陶瓷刀盤磨豆機", "brand": "recolte", "model": "RCM-3", "category": "磨豆機", "condition": "全新", "supplier": "momoshop", "supplier_name": "momo購物網", "buy_price": 1380, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.momoshop.com.tw/best-sellers?cn=1000300025", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (momo購物網公開報價)"}, {"id": "SL-MMO-016", "name": "Electrolux 伊萊克斯歐洲經典系列電動磨豆機", "brand": "Electrolux", "model": "ECG3003S", "category": "磨豆機", "condition": "全新", "supplier": "momoshop", "supplier_name": "momo購物網", "buy_price": 1290, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.momoshop.com.tw/best-sellers?cn=1000300025", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (momo購物網公開報價)"}, {"id": "SL-SNO-001", "name": "Panasonic 國際牌 全自動美式研磨咖啡機", "brand": "Panasonic", "model": "NC-R601", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "senao", "supplier_name": "神腦生活", "buy_price": 3188, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://online.senao.com.tw/Mart/1223627", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (神腦生活公開報價)"}, {"id": "SL-SNO-002", "name": "PHILIPS 全自動義式咖啡機 EP2224/10", "brand": "PHILIPS", "model": "EP2224/10", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "senao", "supplier_name": "神腦生活", "buy_price": 12900, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://online.senao.com.tw/Category/3/GP1702-011", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (神腦生活公開報價)"}, {"id": "SL-SNO-003", "name": "荷蘭公主 全自動研磨美式咖啡機 (10人份)", "brand": "PRINCESS", "model": "249406", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "senao", "supplier_name": "神腦生活", "buy_price": 4990, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://online.senao.com.tw/Category/3/GP1702-011", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (神腦生活公開報價)"}, {"id": "SL-SNO-004", "name": "荷蘭公主 不鏽鋼義式濃縮咖啡機 249416", "brand": "PRINCESS", "model": "249416", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "senao", "supplier_name": "神腦生活", "buy_price": 3499, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://online.senao.com.tw/Category/3/GP1702-011", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (神腦生活公開報價)"}, {"id": "SL-SNO-005", "name": "荷蘭公主 全自動美式研磨咖啡機 246015", "brand": "PRINCESS", "model": "246015", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "senao", "supplier_name": "神腦生活", "buy_price": 2990, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://online.senao.com.tw/Category/3/GP1702-011", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (神腦生活公開報價)"}, {"id": "SL-SNO-006", "name": "Vitantonio 全自動研磨咖啡機 (摩卡棕)", "brand": "Vitantonio", "model": "VCD-200B-B", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "senao", "supplier_name": "神腦生活", "buy_price": 1599, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://online.senao.com.tw/Category/3/GP1702-011", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (神腦生活公開報價)"}, {"id": "SL-ETM-001", "name": "大日 Dainichi 自動生豆烘焙咖啡機 (日本製)", "brand": "Dainichi 大日", "model": "MC-520A", "category": "商用及半商用咖啡機", "condition": "全新", "supplier": "etmall", "supplier_name": "東森購物", "buy_price": 39600, "monthly_rent": null, "deposit": null, "lease_term": null, "url": "https://www.etmall.com.tw/c1/153950", "image_url": "", "quote_date": "2026-12-15", "fetched_at": "2026-12-15 12:52:00", "quality": "Verified (東森購物公開報價)"}], "quarantine_count": 3, "sources_count": 18};
+let DB = EMBEDDED_DB;
+
+const DEFAULT_PROJECT = () => ({
+  id: 'proj_' + Date.now(),
+  projectName: '台北咖啡廳創業專案',
+  startupCapital: 1500000,
+  operatingReserve: 300000,
+  analysisMonths: 36,
+  discountRateAnnual: 5.0,
+  defaultLoanRatio: 70,
+  defaultLoanRateAnnual: 3.5,
+  defaultLoanMonths: 36,
+  estRentMonthlyPct: 4.5,
+  estRentDepositMonths: 2,
+  residualRateNew: 30,
+  residualRateUsed: 15,
+  cart: []
+});
+
+let state = {
+  projects: [],
+  activeProjectId: null
+};
+
+let charts = { bar: null, monthly: null, cumulative: null };
+
+function fmt(n) {
+  if (n === null || n === undefined || isNaN(n)) return '-';
+  return 'NT$ ' + Math.round(n).toLocaleString('zh-TW');
+}
+
+function loadState() {
+  try {
+    const saved = localStorage.getItem('startlease_state_v1');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (parsed.projects && parsed.projects.length > 0) {
+        state = parsed;
+        return;
+      }
+    }
+  } catch (e) {}
+  const p = DEFAULT_PROJECT();
+  state = { projects: [p], activeProjectId: p.id };
+  loadSamplePortfolio(true);
+}
+
+function saveState() {
+  try {
+    localStorage.setItem('startlease_state_v1', JSON.stringify(state));
+  } catch (e) {}
+}
+
+function getActiveProject() {
+  let p = state.projects.find(x => x.id === state.activeProjectId);
+  if (!p) {
+    p = state.projects[0];
+    state.activeProjectId = p.id;
+  }
+  return p;
+}
+
+function loadSamplePortfolio(silent = false) {
+  const proj = getActiveProject();
+  const pick = (id, mode) => {
+    const item = DB.products.find(x => x.id === id);
+    if (!item) return null;
+    return createCartEntry(item, mode);
+  };
+  proj.cart = [
+    pick('SL-CYC-002', 'loan'),   // FAEMA E61 260,000
+    pick('SL-AOJ-001', 'cash'),   // Fiorenzato AllGround 30,000
+    pick('SL-CHY-001', 'cash'),   // 瑞興四門冰箱 34,500
+    pick('SL-XNT-003', 'rental')  // 星崎製冰機租賃 2,200/月
+  ].filter(Boolean);
+  saveState();
+  if (!silent) {
+    renderAll();
+    switchSection('sec-cart');
+  }
+}
+
+function createCartEntry(item, forcedMode = null) {
+  const isRent = forcedMode ? forcedMode === 'rental' : item.condition === '租賃';
+  const mode = forcedMode || (isRent ? 'rental' : 'cash');
+  const isLeaseToOwn = item.quality && (item.quality.includes('押金不退') || item.quality.includes('滿期贈機') || item.quality.includes('租轉自有'));
+  return {
+    uid: 'item_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    product_id: item.id,
+    name: item.name,
+    brand: item.brand,
+    model: item.model,
+    category: item.category,
+    condition: item.condition,
+    supplier_name: item.supplier_name,
+    url: item.url,
+    quantity: 1,
+    mode: mode,
+    unit_buy_price: item.buy_price,
+    unit_monthly_rent: item.monthly_rent,
+    unit_deposit: item.deposit,
+    lease_term: item.lease_term,
+    deposit_refundable: !isLeaseToOwn,
+    is_estimated_price: item.buy_price === null,
+    is_estimated_rent: item.monthly_rent === null,
+    loan_ratio: null,
+    loan_rate_annual: null,
+    loan_months: null
+  };
+}
+
+// === Financial Engine (1-to-1 with Python financial_model.py) ===
+function calcLoanSchedule(principal, annualRatePct, loanMonths, analysisMonths) {
+  if (principal <= 0 || loanMonths <= 0) {
+    return {
+      monthly_payment: 0,
+      payments: Array(analysisMonths).fill(0),
+      interests: Array(analysisMonths).fill(0),
+      total_interest_paid: 0,
+      total_principal_paid: 0,
+      unpaid_principal: 0
+    };
+  }
+  const monthlyRate = (annualRatePct / 100) / 12;
+  let pmt = 0;
+  if (monthlyRate === 0) {
+    pmt = principal / loanMonths;
+  } else {
+    const factor = Math.pow(1 + monthlyRate, loanMonths);
+    pmt = principal * (monthlyRate * factor) / (factor - 1);
+  }
+  let balance = principal;
+  const payments = [];
+  const interests = [];
+  let totalInt = 0;
+  let totalPrin = 0;
+  for (let m = 1; m <= analysisMonths; m++) {
+    if (m <= loanMonths && balance > 1e-6) {
+      const interest = balance * monthlyRate;
+      let prinPaid = pmt - interest;
+      let actualPmt = pmt;
+      if (prinPaid > balance) {
+        prinPaid = balance;
+        actualPmt = prinPaid + interest;
+      }
+      balance = Math.max(0, balance - prinPaid);
+      payments.push(actualPmt);
+      interests.push(interest);
+      totalInt += interest;
+      totalPrin += prinPaid;
+    } else {
+      payments.push(0);
+      interests.push(0);
+    }
+  }
+  return {
+    monthly_payment: pmt,
+    payments,
+    interests,
+    total_interest_paid: totalInt,
+    total_principal_paid: totalPrin,
+    unpaid_principal: Math.max(0, balance)
+  };
+}
+
+function evaluatePortfolio(proj, items) {
+  const T = Math.max(1, parseInt(proj.analysisMonths || 36, 10));
+  const monthlyDiscount = Math.pow(1 + (proj.discountRateAnnual || 0) / 100, 1 / 12) - 1;
+
+  let initialCashOut = 0;
+  const monthlyCashOut = Array(T).fill(0);
+  const monthlyInterest = Array(T).fill(0);
+  let totalUnpaidPrincipal = 0;
+  let totalDepositOut = 0;
+  let totalDepositRefund = 0;
+  let totalRentPaid = 0;
+  let totalResidualValue = 0;
+  let totalNominalMonthlyPmt = 0;
+  let hasEstimatedQuote = false;
+  const itemResults = [];
+
+  for (const item of items) {
+    const qty = Math.max(1, parseInt(item.quantity || 1, 10));
+    const mode = item.mode;
+
+    if (mode === 'cash' || mode === 'loan') {
+      const unitP = Number(item.unit_buy_price || 0);
+      const isEst = Boolean(item.is_estimated_price || item.unit_buy_price === null);
+      if (isEst) hasEstimatedQuote = true;
+      const totalVal = unitP * qty;
+      const resRate = item.condition === '中古' ? proj.residualRateUsed : proj.residualRateNew;
+      const resVal = totalVal * (resRate / 100);
+      totalResidualValue += resVal;
+
+      if (mode === 'cash') {
+        initialCashOut += totalVal;
+        itemResults.push({
+          name: item.name, mode: '現金購買', qty, initial_out: totalVal, monthly_pmt: 0,
+          interest_paid: 0, unpaid_principal: 0, residual_value: resVal, deposit_refund: 0, is_estimated: isEst
+        });
+      } else {
+        const ratio = item.loan_ratio !== null && item.loan_ratio !== undefined ? Number(item.loan_ratio) : Number(proj.defaultLoanRatio);
+        const rate = item.loan_rate_annual !== null && item.loan_rate_annual !== undefined ? Number(item.loan_rate_annual) : Number(proj.defaultLoanRateAnnual);
+        const lMonths = item.loan_months !== null && item.loan_months !== undefined ? Number(item.loan_months) : Number(proj.defaultLoanMonths);
+
+        const loanP = totalVal * (Math.max(0, Math.min(100, ratio)) / 100);
+        const downPmt = totalVal - loanP;
+        initialCashOut += downPmt;
+
+        const sched = calcLoanSchedule(loanP, rate, lMonths, T);
+        for (let m = 0; m < T; m++) {
+          monthlyCashOut[m] += sched.payments[m];
+          monthlyInterest[m] += sched.interests[m];
+        }
+        totalUnpaidPrincipal += sched.unpaid_principal;
+        totalNominalMonthlyPmt += sched.monthly_payment;
+
+        itemResults.push({
+          name: item.name, mode: '貸款購買', qty, initial_out: downPmt, monthly_pmt: sched.monthly_payment,
+          interest_paid: sched.total_interest_paid, unpaid_principal: sched.unpaid_principal,
+          residual_value: resVal, deposit_refund: 0, is_estimated: isEst
+        });
+      }
+    } else if (mode === 'rental') {
+      let unitRent, unitDep, isEst;
+      if (item.unit_monthly_rent !== null && item.unit_monthly_rent !== undefined && !item.is_estimated_rent) {
+        unitRent = Number(item.unit_monthly_rent);
+        unitDep = Number(item.unit_deposit || 0);
+        isEst = false;
+      } else {
+        hasEstimatedQuote = true;
+        isEst = true;
+        const baseP = Number(item.unit_buy_price || 50000);
+        unitRent = baseP * (Number(proj.estRentMonthlyPct) / 100);
+        unitDep = unitRent * Number(proj.estRentDepositMonths);
+      }
+
+      const depTotal = unitDep * qty;
+      const rentTotalM = unitRent * qty;
+      const term = item.lease_term && item.lease_term > 0 ? Number(item.lease_term) : T;
+      const activeMonths = Math.min(T, term);
+
+      initialCashOut += depTotal;
+      totalDepositOut += depTotal;
+      totalNominalMonthlyPmt += rentTotalM;
+
+      for (let m = 0; m < activeMonths; m++) {
+        monthlyCashOut[m] += rentTotalM;
+        totalRentPaid += rentTotalM;
+      }
+
+      const depRefund = item.deposit_refundable ? depTotal : 0;
+      totalDepositRefund += depRefund;
+
+      itemResults.push({
+        name: item.name, mode: '租賃', qty, initial_out: depTotal, monthly_pmt: rentTotalM,
+        interest_paid: 0, unpaid_principal: 0, residual_value: 0, deposit_refund: depRefund, is_estimated: isEst
+      });
+    }
+  }
+
+  const cumulativeOutflow = [];
+  let running = initialCashOut;
+  for (let m = 0; m < T; m++) {
+    running += monthlyCashOut[m];
+    cumulativeOutflow.push(running);
+  }
+
+  const totalInterestPaid = monthlyInterest.reduce((a, b) => a + b, 0);
+  const netTotalCost = running + totalUnpaidPrincipal - totalDepositRefund - totalResidualValue;
+
+  let npv = -initialCashOut;
+  for (let m = 0; m < T; m++) {
+    npv += (-monthlyCashOut[m]) / Math.pow(1 + monthlyDiscount, m + 1);
+  }
+  const terminalNet = totalResidualValue + totalDepositRefund - totalUnpaidPrincipal;
+  npv += terminalNet / Math.pow(1 + monthlyDiscount, T);
+
+  const remainingCapital = Number(proj.startupCapital) - initialCashOut;
+  return {
+    analysis_months: T,
+    initial_cash_out: initialCashOut,
+    remaining_startup_capital: remainingCapital,
+    nominal_monthly_payment: totalNominalMonthlyPmt,
+    monthly_cash_out: monthlyCashOut,
+    cumulative_cash_out: cumulativeOutflow,
+    total_gross_cash_out: running,
+    total_interest_paid: totalInterestPaid,
+    total_unpaid_principal: totalUnpaidPrincipal,
+    total_deposit_out: totalDepositOut,
+    total_deposit_refund: totalDepositRefund,
+    total_rent_paid: totalRentPaid,
+    total_residual_value: totalResidualValue,
+    net_total_cost: netTotalCost,
+    npv: npv,
+    over_budget: remainingCapital < 0,
+    low_reserve: remainingCapital < Number(proj.operatingReserve),
+    has_estimated_quote: hasEstimatedQuote,
+    items: itemResults
+  };
+}
+
+function generateSixScenarios(proj) {
+  const items = proj.cart;
+  const s1 = items.map(i => ({
+    ...i, mode: 'cash', condition: '全新',
+    unit_buy_price: i.unit_buy_price || (i.unit_monthly_rent || 3000) * 24,
+    is_estimated_price: i.unit_buy_price === null
+  }));
+  const s2 = items.map(i => ({
+    ...i, mode: 'loan', condition: '全新',
+    unit_buy_price: i.unit_buy_price || (i.unit_monthly_rent || 3000) * 24,
+    is_estimated_price: i.unit_buy_price === null
+  }));
+  const s3 = items.map(i => {
+    const isRealUsed = (i.condition === '中古' && i.unit_buy_price !== null);
+    const baseP = i.unit_buy_price || (i.unit_monthly_rent || 3000) * 24;
+    return {
+      ...i, mode: 'cash', condition: '中古',
+      unit_buy_price: isRealUsed ? baseP : Math.round(baseP * 0.55),
+      is_estimated_price: !isRealUsed
+    };
+  });
+  const s4 = items.map(i => ({
+    ...i, mode: 'rental',
+    is_estimated_rent: i.unit_monthly_rent === null
+  }));
+  const s5 = items.map((i, idx) => {
+    const preferRent = (i.unit_monthly_rent !== null) || (idx % 2 === 0 && (i.unit_buy_price || 0) >= 40000);
+    return {
+      ...i, mode: preferRent ? 'rental' : 'cash',
+      is_estimated_rent: preferRent && i.unit_monthly_rent === null,
+      is_estimated_price: (!preferRent) && i.unit_buy_price === null
+    };
+  });
+  return [
+    { key: 'new_cash', label: '1. 全新設備現金購買', ...evaluatePortfolio(proj, s1) },
+    { key: 'new_loan', label: '2. 全新設備貸款購買', ...evaluatePortfolio(proj, s2) },
+    { key: 'used_cash', label: '3. 全中古設備購買', ...evaluatePortfolio(proj, s3) },
+    { key: 'all_rental', label: '4. 全租賃設備', ...evaluatePortfolio(proj, s4) },
+    { key: 'hybrid_split', label: '5. 部分購買、部分租賃', ...evaluatePortfolio(proj, s5) },
+    { key: 'user_custom', label: '6. 使用者自訂混合配置', ...evaluatePortfolio(proj, items) }
+  ];
+}
+
+// === UI Rendering ===
+function showToast(msg) {
+  let t = document.getElementById('sl-toast');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'sl-toast';
+    t.style.cssText = 'position:fixed;bottom:20px;right:20px;background:#2C1E16;color:#FFFDF9;padding:10px 18px;border-radius:8px;font-size:0.9rem;z-index:9999;box-shadow:0 4px 12px rgba(0,0,0,0.2);';
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.style.display = 'block';
+  clearTimeout(window._slToastTimer);
+  window._slToastTimer = setTimeout(() => { t.style.display = 'none'; }, 2800);
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('show');
+}
+
+const SEC_META = {
+  'sec-market': ['01 設備市場比價', '搜尋全新、中古與租賃市場公開報價，一鍵加入創業設備清單'],
+  'sec-project': ['02 創業專案設定', '管理多個咖啡廳創業專案、資本預算與融資折現條件'],
+  'sec-cart': ['03 設備清單管理', '調整設備數量、採購模式與個別融資條件，支援混合配置'],
+  'sec-finance': ['04 租購金融試算', '即時計算初期資金、利息、未償本金、殘值、押金退還與 NPV'],
+  'sec-scenarios': ['05 現金流與情境分析', '六大採購情境即時圖表比較與資金水位評估'],
+  'sec-report': ['06 金融決策報告', '整合創業預算、情境差異分析與 Excel 商品資料庫匯出']
+};
+
+function switchSection(secId) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById(secId).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.sec === secId));
+  document.getElementById('header-title').textContent = SEC_META[secId][0];
+  document.getElementById('header-sub').textContent = SEC_META[secId][1];
+  if (window.innerWidth <= 960) {
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('overlay').classList.remove('show');
+  }
+  if (secId === 'sec-scenarios') renderScenarios();
+  if (secId === 'sec-finance') renderFinance();
+  if (secId === 'sec-report') renderReport();
+}
+
+function initFilters() {
+  const catSel = document.getElementById('filter-category');
+  const supSel = document.getElementById('filter-supplier');
+  const cats = [...new Set(DB.products.map(p => p.category))];
+  const sups = [...new Set(DB.products.map(p => p.supplier_name))];
+  catSel.innerHTML = '<option value="ALL">全部分類</option>' + cats.map(c => `<option value="${c}">${c}</option>`).join('');
+  supSel.innerHTML = '<option value="ALL">全部供應商</option>' + sups.map(s => `<option value="${s}">${s}</option>`).join('');
+  document.getElementById('db-updated-at').textContent = DB.generated_at || '-';
+}
+
+function quickSearch(kw, btn) {
+  document.getElementById('search-input').value = kw;
+  document.querySelectorAll('.chip-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderMarket();
+}
+
+function clearSearch() {
+  document.getElementById('search-input').value = '';
+  document.getElementById('filter-condition').value = 'ALL';
+  document.getElementById('filter-category').value = 'ALL';
+  document.getElementById('filter-supplier').value = 'ALL';
+  document.querySelectorAll('.chip-btn').forEach(b => b.classList.remove('active'));
+  renderMarket();
+}
+
+function renderMarket() {
+  const q = document.getElementById('search-input').value.trim().toLowerCase();
+  const cond = document.getElementById('filter-condition').value;
+  const cat = document.getElementById('filter-category').value;
+  const sup = document.getElementById('filter-supplier').value;
+
+  const filtered = DB.products.filter(p => {
+    if (cond !== 'ALL' && p.condition !== cond) return false;
+    if (cat !== 'ALL' && p.category !== cat) return false;
+    if (sup !== 'ALL' && p.supplier_name !== sup) return false;
+    if (q) {
+      const hay = `${p.name} ${p.brand} ${p.model} ${p.category} ${p.supplier_name}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const grid = document.getElementById('product-grid');
+
+  if (filtered.length === 0) {
+    grid.innerHTML = `<div class="card" style="grid-column:1/-1;text-align:center;padding:32px;">
+      <div style="font-weight:700;color:var(--primary);margin-bottom:6px;">資料庫尚無符合「${q || '目前條件'}」的公開報價商品</div>
+      <div style="font-size:0.88rem;color:var(--text-sub);margin-bottom:12px;">為確保資料真實性，本平台不提供未收錄商品的假設報價。您可使用「手動新增估算設備」自行輸入條件進行試算。</div>
+      <button class="btn btn-secondary" onclick="clearSearch()">顯示全部設備</button>
+    </div>`;
+    return;
+  }
+
+  grid.innerHTML = filtered.map(p => {
+    const badgeCls = p.condition === '全新' ? 'badge-new' : (p.condition === '中古' ? 'badge-used' : 'badge-rent');
+    let priceHtml = '';
+    if (p.buy_price !== null) {
+      priceHtml += `<div>買斷價：${fmt(p.buy_price)}</div>`;
+    }
+    if (p.monthly_rent !== null) {
+      priceHtml += `<div>月租：${fmt(p.monthly_rent)} / 月</div>`;
+      const extra = [];
+      if (p.deposit !== null) extra.push(`押金 ${fmt(p.deposit)}`);
+      if (p.lease_term !== null) extra.push(`${p.lease_term} 期`);
+      if (extra.length) priceHtml += `<div style="font-size:0.78rem;color:var(--text-sub);font-weight:500;">${extra.join(' ・ ')}</div>`;
+    }
+    return `
+      <div class="product-card">
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <span class="badge ${badgeCls}">${p.condition}</span>
+            <span style="font-size:0.76rem;color:var(--text-sub);">${p.supplier_name}</span>
+          </div>
+          <div class="product-title">${p.name}</div>
+          <div class="product-meta">品牌：${p.brand} ｜ 型號：${p.model}<br>分類：${p.category}</div>
+        </div>
+        <div>
+          <div class="product-price">${priceHtml}</div>
+          <div style="font-size:0.74rem;color:var(--success);margin-bottom:8px;">✓ ${p.quality}</div>
+          <div class="product-actions">
+            <a href="${p.url}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">查看來源 ↗</a>
+            <button class="btn btn-primary btn-sm" onclick="addProductToCart('${p.id}')">＋ 加入清單</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function addProductToCart(id) {
+  const item = DB.products.find(p => p.id === id);
+  if (!item) return;
+  const proj = getActiveProject();
+  const existing = proj.cart.find(c => c.product_id === id);
+  if (existing) {
+    existing.quantity += 1;
+  } else {
+    proj.cart.push(createCartEntry(item));
+  }
+  saveState();
+  renderAll();
+}
+
+function openCustomItemModal() { document.getElementById('custom-modal').style.display = 'block'; }
+function closeCustomItemModal() { document.getElementById('custom-modal').style.display = 'none'; }
+
+function addCustomItem() {
+  const name = document.getElementById('cm-name').value.trim() || '自訂估算設備';
+  const mode = document.getElementById('cm-mode').value;
+  const price = Number(document.getElementById('cm-price').value) || 50000;
+  const rent = Number(document.getElementById('cm-rent').value) || 2500;
+  const qty = Math.max(1, parseInt(document.getElementById('cm-qty').value || '1', 10));
+  const proj = getActiveProject();
+  proj.cart.push({
+    uid: 'custom_' + Date.now(),
+    product_id: 'CUSTOM',
+    name, brand: '使用者自訂', model: '估算項目', category: '自訂設備',
+    condition: mode === 'rental' ? '租賃' : '全新',
+    supplier_name: '使用者估算條件', url: '#',
+    quantity: qty, mode,
+    unit_buy_price: price,
+    unit_monthly_rent: rent,
+    unit_deposit: rent * 2,
+    lease_term: proj.analysisMonths,
+    deposit_refundable: true,
+    is_estimated_price: true,
+    is_estimated_rent: true,
+    loan_ratio: null, loan_rate_annual: null, loan_months: null
+  });
+  saveState();
+  closeCustomItemModal();
+  renderAll();
+  switchSection('sec-cart');
+}
+
+// === Project Management ===
+function renderProjectSettings() {
+  const proj = getActiveProject();
+  const sel = document.getElementById('project-select');
+  sel.innerHTML = state.projects.map(p => `<option value="${p.id}" ${p.id === proj.id ? 'selected' : ''}>${p.projectName} (${p.cart.length} 項設備)</option>`).join('');
+  document.getElementById('p-name').value = proj.projectName;
+  document.getElementById('p-capital').value = proj.startupCapital;
+  document.getElementById('p-reserve').value = proj.operatingReserve;
+  document.getElementById('p-months').value = proj.analysisMonths;
+  document.getElementById('p-discount').value = proj.discountRateAnnual;
+  document.getElementById('p-loan-ratio').value = proj.defaultLoanRatio;
+  document.getElementById('p-loan-rate').value = proj.defaultLoanRateAnnual;
+  document.getElementById('p-loan-months').value = proj.defaultLoanMonths;
+  document.getElementById('p-est-rent-pct').value = proj.estRentMonthlyPct;
+  document.getElementById('p-est-dep-months').value = proj.estRentDepositMonths;
+  document.getElementById('p-res-new').value = proj.residualRateNew;
+  document.getElementById('p-res-used').value = proj.residualRateUsed;
+  document.getElementById('pill-proj-name').textContent = proj.projectName;
+}
+
+function updateProjectField(key, val) {
+  getActiveProject()[key] = val;
+  saveState();
+  document.getElementById('pill-proj-name').textContent = getActiveProject().projectName;
+  renderProjectSettings();
+}
+
+function updateProjectNum(key, val) {
+  getActiveProject()[key] = Number(val) || 0;
+  saveState();
+  renderFinance();
+  renderScenarios();
+}
+
+function createNewProject() {
+  const p = DEFAULT_PROJECT();
+  p.projectName = '新創業專案 #' + (state.projects.length + 1);
+  state.projects.push(p);
+  state.activeProjectId = p.id;
+  saveState();
+  renderAll();
+}
+
+function switchProject(id) {
+  state.activeProjectId = id;
+  saveState();
+  renderAll();
+}
+
+function deleteCurrentProject() {
+  if (state.projects.length <= 1) {
+    showToast('至少需保留一個創業專案。');
+    return;
+  }
+  state.projects = state.projects.filter(p => p.id !== state.activeProjectId);
+  state.activeProjectId = state.projects[0].id;
+  saveState();
+  renderAll();
+}
+
+// === Cart Management ===
+function renderCart() {
+  const proj = getActiveProject();
+  document.getElementById('nav-cart-count').textContent = proj.cart.length;
+  document.getElementById('pill-cart-count').textContent = proj.cart.length;
+  const tbody = document.getElementById('cart-tbody');
+  if (proj.cart.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:28px;color:var(--text-sub);">目前清單為空，請至「01 設備市場比價」加入設備，或點選上方「載入咖啡廳範例配置」。</td></tr>';
+    return;
+  }
+  tbody.innerHTML = proj.cart.map((c, idx) => {
+    const isEst = (c.mode === 'rental' && c.is_estimated_rent) || (c.mode !== 'rental' && c.is_estimated_price);
+    const badge = isEst ? '<span class="badge badge-est">使用者估算</span>' : '<span class="badge badge-new">真實市場報價</span>';
+    const priceInput = c.mode === 'rental'
+      ? `<input type="number" style="width:105px" value="${c.unit_monthly_rent ?? Math.round((c.unit_buy_price || 50000) * proj.estRentMonthlyPct / 100)}" onchange="updateCartItem(${idx}, 'rent', this.value)" />`
+      : `<input type="number" style="width:105px" value="${c.unit_buy_price ?? 0}" onchange="updateCartItem(${idx}, 'buy_price', this.value)" />`;
+    const col6 = c.mode === 'rental'
+      ? `<input type="number" style="width:90px" value="${c.unit_deposit ?? 0}" onchange="updateCartItem(${idx}, 'deposit', this.value)" />`
+      : (c.mode === 'loan'
+          ? `<input type="number" style="width:75px" value="${c.loan_ratio ?? proj.defaultLoanRatio}" onchange="updateCartItem(${idx}, 'loan_ratio', this.value)" />%`
+          : '-');
+    const col7 = c.mode === 'loan'
+      ? `<div style="display:flex;gap:4px;"><input type="number" step="0.1" style="width:65px" value="${c.loan_rate_annual ?? proj.defaultLoanRateAnnual}" onchange="updateCartItem(${idx}, 'loan_rate', this.value)" />% / <input type="number" style="width:60px" value="${c.loan_months ?? proj.defaultLoanMonths}" onchange="updateCartItem(${idx}, 'loan_months', this.value)" />月</div>`
+      : (c.mode === 'rental' ? `${c.lease_term || proj.analysisMonths} 期` : '-');
+    return `
+      <tr>
+        <td><strong>${c.name}</strong><br><span style="font-size:0.78rem;color:var(--text-sub);">${c.supplier_name} (${c.condition})</span></td>
+        <td>${badge}</td>
+        <td><input type="number" min="1" style="width:62px" value="${c.quantity}" onchange="updateCartItem(${idx}, 'qty', this.value)" /></td>
+        <td>
+          <select style="width:110px" onchange="updateCartItem(${idx}, 'mode', this.value)">
+            <option value="cash" ${c.mode === 'cash' ? 'selected' : ''}>現金購買</option>
+            <option value="loan" ${c.mode === 'loan' ? 'selected' : ''}>貸款購買</option>
+            <option value="rental" ${c.mode === 'rental' ? 'selected' : ''}>租賃</option>
+          </select>
+        </td>
+        <td>${priceInput}</td>
+        <td>${col6}</td>
+        <td>${col7}</td>
+        <td><button class="btn btn-danger btn-sm" onclick="removeCartItem(${idx})">移除</button></td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function updateCartItem(idx, field, val) {
+  const c = getActiveProject().cart[idx];
+  if (!c) return;
+  if (field === 'qty') c.quantity = Math.max(1, parseInt(val || '1', 10));
+  if (field === 'mode') c.mode = val;
+  if (field === 'buy_price') { c.unit_buy_price = Number(val); c.is_estimated_price = true; }
+  if (field === 'rent') { c.unit_monthly_rent = Number(val); c.is_estimated_rent = true; }
+  if (field === 'deposit') c.unit_deposit = Number(val);
+  if (field === 'loan_ratio') c.loan_ratio = Number(val);
+  if (field === 'loan_rate') c.loan_rate_annual = Number(val);
+  if (field === 'loan_months') c.loan_months = Math.max(1, parseInt(val || '1', 10));
+  saveState();
+  renderAll();
+}
+
+function removeCartItem(idx) {
+  getActiveProject().cart.splice(idx, 1);
+  saveState();
+  renderAll();
+}
+
+function clearCart() {
+  getActiveProject().cart = [];
+  saveState();
+  renderAll();
+}
+
+// === Finance & Scenarios ===
+function renderFinance() {
+  const proj = getActiveProject();
+  const res = evaluatePortfolio(proj, proj.cart);
+  const alertsEl = document.getElementById('finance-alerts');
+  let alerts = '';
+  if (res.over_budget) {
+    alerts += `<div class="alert alert-danger">⚠️ 超出創業預算警示：初期資金需求 (${fmt(res.initial_cash_out)}) 已超過創業總資金 (${fmt(proj.startupCapital)})，資金缺口 ${fmt(Math.abs(res.remaining_startup_capital))}！</div>`;
+  } else if (res.low_reserve) {
+    alerts += `<div class="alert alert-warn">⚠️ 營運預備金不足警示：剩餘創業資金 (${fmt(res.remaining_startup_capital)}) 低於設定的營運預備金門檻 (${fmt(proj.operatingReserve)})，建議改採貸款或租賃配置。</div>`;
+  } else {
+    alerts += `<div class="alert alert-success">✓ 資金水位安全：初期投入後仍保有 ${fmt(res.remaining_startup_capital)} 剩餘資金，高於營運預備金門檻 (${fmt(proj.operatingReserve)})。</div>`;
+  }
+  if (res.has_estimated_quote) {
+    alerts += `<div class="alert alert-info">ℹ️ 本試算包含部分「使用者自訂或估算條件」，非全數來自市場公開報價。</div>`;
+  }
+  alertsEl.innerHTML = alerts;
+
+  const remCls = res.over_budget ? 'danger' : (res.low_reserve ? 'warn' : 'success');
+  document.getElementById('finance-kpis').innerHTML = `
+    <div class="kpi-card"><div class="kpi-label">初期資金需求 (t=0)</div><div class="kpi-value">${fmt(res.initial_cash_out)}</div><div class="kpi-note">頭期款 + 現金購置 + 押金</div></div>
+    <div class="kpi-card ${remCls}"><div class="kpi-label">剩餘創業資金</div><div class="kpi-value">${fmt(res.remaining_startup_capital)}</div><div class="kpi-note">預備金門檻：${fmt(proj.operatingReserve)}</div></div>
+    <div class="kpi-card"><div class="kpi-label">每月固定支出 (第1期)</div><div class="kpi-value">${fmt(res.nominal_monthly_payment)}</div><div class="kpi-note">月付本息 + 月租金</div></div>
+    <div class="kpi-card"><div class="kpi-label">期間累計貸款利息</div><div class="kpi-value">${fmt(res.total_interest_paid)}</div><div class="kpi-note">分析期間 ${res.analysis_months} 個月</div></div>
+    <div class="kpi-card"><div class="kpi-label">期末未償還本金</div><div class="kpi-value">${fmt(res.total_unpaid_principal)}</div><div class="kpi-note">若分析期短於貸款期則計入結算</div></div>
+    <div class="kpi-card"><div class="kpi-label">期末殘值 + 押金退還</div><div class="kpi-value">${fmt(res.total_residual_value + res.total_deposit_refund)}</div><div class="kpi-note">殘值 ${fmt(res.total_residual_value)} / 退押 ${fmt(res.total_deposit_refund)}</div></div>
+    <div class="kpi-card"><div class="kpi-label">比較期間總淨成本</div><div class="kpi-value">${fmt(res.net_total_cost)}</div><div class="kpi-note">實付總額 + 未償本金 - 殘值與退押</div></div>
+    <div class="kpi-card"><div class="kpi-label">現金流淨現值 (NPV)</div><div class="kpi-value">${fmt(res.npv)}</div><div class="kpi-note">年折現率 ${proj.discountRateAnnual}%</div></div>
+  `;
+
+  document.getElementById('finance-detail-tbody').innerHTML = res.items.map(it => `
+    <tr>
+      <td><strong>${it.name}</strong> × ${it.qty}</td>
+      <td>${it.mode}</td>
+      <td>${it.is_estimated ? '<span class="badge badge-est">估算條件</span>' : '<span class="badge badge-new">真實報價</span>'}</td>
+      <td class="num">${fmt(it.initial_out)}</td>
+      <td class="num">${fmt(it.monthly_pmt)}</td>
+      <td class="num">${fmt(it.interest_paid)}</td>
+      <td class="num">${fmt(it.unpaid_principal)}</td>
+      <td class="num">${fmt(it.deposit_refund)}</td>
+      <td class="num">${fmt(it.residual_value)}</td>
+    </tr>
+  `).join('');
+}
+
+function renderScenarios() {
+  const proj = getActiveProject();
+  const scenarios = generateSixScenarios(proj);
+  const hasAnyEst = scenarios.some(s => s.has_estimated_quote);
+  document.getElementById('scenario-estimate-note').innerHTML = hasAnyEst
+    ? '<div class="alert alert-info">ℹ️ 部分設備在特定情境（如全租賃或全中古）缺乏真實市場報價時，系統已依專案參數推算並標記為「含估算條件」，絕不冒充真實報價。</div>'
+    : '';
+
+  document.getElementById('scenario-tbody').innerHTML = scenarios.map(s => `
+    <tr>
+      <td><strong>${s.label}</strong></td>
+      <td>${s.has_estimated_quote ? '<span class="badge badge-est">含估算條件</span>' : '<span class="badge badge-new">真實市場報價</span>'}</td>
+      <td class="num">${fmt(s.initial_cash_out)}</td>
+      <td class="num" style="color:${s.over_budget ? 'var(--danger)' : (s.low_reserve ? 'var(--warn)' : 'var(--success)')};font-weight:700;">${fmt(s.remaining_startup_capital)}</td>
+      <td class="num">${fmt(s.nominal_monthly_payment)}</td>
+      <td class="num">${fmt(s.total_interest_paid)}</td>
+      <td class="num">${fmt(s.total_unpaid_principal)}</td>
+      <td class="num">${fmt(s.total_residual_value + s.total_deposit_refund)}</td>
+      <td class="num"><strong>${fmt(s.net_total_cost)}</strong></td>
+      <td class="num">${fmt(s.npv)}</td>
+    </tr>
+  `).join('');
+
+  if (typeof Chart === 'undefined') return;
+  const labels = scenarios.map(s => s.label.replace(/^\d+\.\s*/, ''));
+  const colors = ['#5C3A21', '#8B5A2B', '#A67B5B', '#2E6F40', '#1E5A8A', '#C68B59'];
+  const monthLabels = Array.from({ length: proj.analysisMonths }, (_, i) => `第${i + 1}月`);
+
+  if (charts.bar) charts.bar.destroy();
+  charts.bar = new Chart(document.getElementById('chart-bar'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: '初期資金需求', data: scenarios.map(s => Math.round(s.initial_cash_out)), backgroundColor: '#C68B59' },
+        { label: '期間總淨成本', data: scenarios.map(s => Math.round(s.net_total_cost)), backgroundColor: '#5C3A21' }
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false }
+  });
+
+  if (charts.monthly) charts.monthly.destroy();
+  charts.monthly = new Chart(document.getElementById('chart-monthly'), {
+    type: 'line',
+    data: {
+      labels: monthLabels,
+      datasets: scenarios.map((s, idx) => ({
+        label: labels[idx],
+        data: s.monthly_cash_out.map(v => Math.round(v)),
+        borderColor: colors[idx],
+        tension: 0.2,
+        fill: false
+      }))
+    },
+    options: { responsive: true, maintainAspectRatio: false }
+  });
+
+  if (charts.cumulative) charts.cumulative.destroy();
+  charts.cumulative = new Chart(document.getElementById('chart-cumulative'), {
+    type: 'line',
+    data: {
+      labels: monthLabels,
+      datasets: scenarios.map((s, idx) => ({
+        label: labels[idx],
+        data: s.cumulative_cash_out.map(v => Math.round(v)),
+        borderColor: colors[idx],
+        tension: 0.2,
+        fill: false
+      }))
+    },
+    options: { responsive: true, maintainAspectRatio: false }
+  });
+}
+
+function renderReport() {
+  const proj = getActiveProject();
+  const scenarios = generateSixScenarios(proj);
+  const custom = scenarios[5];
+  const safeScenarios = scenarios.filter(s => !s.over_budget && !s.low_reserve);
+  const bestCost = [...scenarios].sort((a, b) => a.net_total_cost - b.net_total_cost)[0];
+  const bestSafe = safeScenarios.length > 0 ? [...safeScenarios].sort((a, b) => a.net_total_cost - b.net_total_cost)[0] : bestCost;
+
+  document.getElementById('report-content').innerHTML = `
+    <h2 style="color:var(--primary);margin-bottom:8px;">StartLease 咖啡廳創業金融決策報告</h2>
+    <div style="font-size:0.86rem;color:var(--text-sub);margin-bottom:16px;">
+      專案名稱：<strong>${proj.projectName}</strong> ｜ 創業資金：${fmt(proj.startupCapital)} ｜ 營運預備金：${fmt(proj.operatingReserve)} ｜ 分析期間：${proj.analysisMonths} 個月
+    </div>
+    <div class="alert alert-success">
+      <strong>綜合決策建議：</strong>在兼顧營運預備金安全的前提下，<strong>「${bestSafe.label}」</strong>的期間總淨成本最低（${fmt(bestSafe.net_total_cost)}），初期投入 ${fmt(bestSafe.initial_cash_out)}，可保留 ${fmt(bestSafe.remaining_startup_capital)} 作為營運週轉金。
+    </div>
+    <h3 style="color:var(--primary);margin:14px 0 8px;">1. 目前自訂配置財務摘要</h3>
+    <ul style="padding-left:20px;margin-bottom:14px;line-height:1.8;">
+      <li>設備項目數：${proj.cart.length} 項（共 ${proj.cart.reduce((a, c) => a + c.quantity, 0)} 台）</li>
+      <li>初期資金需求：${fmt(custom.initial_cash_out)}（剩餘創業資金：${fmt(custom.remaining_startup_capital)}）</li>
+      <li>期間總淨成本：${fmt(custom.net_total_cost)} ｜ 現金流 NPV：${fmt(custom.npv)}</li>
+      <li>資金風險評估：${custom.over_budget ? '❌ 超出創業預算' : (custom.low_reserve ? '⚠️ 低於營運預備金門檻' : '✅ 資金水位安全')}</li>
+    </ul>
+    <h3 style="color:var(--primary);margin:14px 0 8px;">2. 六大情境關鍵差異</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>情境</th><th class="num">初期資金</th><th class="num">剩餘資金</th><th class="num">總淨成本</th><th class="num">資金風險狀態</th></tr></thead>
+        <tbody>
+          ${scenarios.map(s => `
+            <tr>
+              <td>${s.label}</td>
+              <td class="num">${fmt(s.initial_cash_out)}</td>
+              <td class="num">${fmt(s.remaining_startup_capital)}</td>
+              <td class="num">${fmt(s.net_total_cost)}</td>
+              <td class="num">${s.over_budget ? '超出預算' : (s.low_reserve ? '預備金不足' : '安全')}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function downloadExcelDatabase() {
+  if (typeof XLSX === 'undefined') {
+    const blob = new Blob([JSON.stringify(DB, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'products.json';
+    a.click();
+    return;
+  }
+  const wb = XLSX.utils.book_new();
+  const toRows = (arr) => arr.map(p => ({
+    '商品ID': p.id, '商品名稱': p.name, '品牌': p.brand, '型號': p.model,
+    '設備分類': p.category, '商品狀態': p.condition, '供應商': p.supplier_name,
+    '購買價格': p.buy_price, '每月租金': p.monthly_rent, '押金': p.deposit,
+    '租期(月)': p.lease_term, '商品原始網址': p.url, '商品圖片網址': p.image_url,
+    '原始報價日期': p.quote_date, '最後成功擷取時間': p.fetched_at, '資料品質及驗證狀態': p.quality
+  }));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(toRows(DB.products)), 'All_Products');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(toRows(DB.products.filter(p => p.condition === '全新'))), 'New_Products');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(toRows(DB.products.filter(p => p.condition === '中古'))), 'Used_Products');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(toRows(DB.products.filter(p => p.condition === '租賃'))), 'Rental_Products');
+  const sups = [...new Set(DB.products.map(p => p.supplier))];
+  sups.forEach(s => {
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(toRows(DB.products.filter(p => p.supplier === s))), s.slice(0, 31));
+  });
+  XLSX.writeFile(wb, 'StartLease_Equipment_Database.xlsx');
+}
+
+function renderAll() {
+  renderMarket();
+  renderProjectSettings();
+  renderCart();
+  renderFinance();
+  renderScenarios();
+  renderReport();
+}
+
+// 若部署於網站伺服器，優先讀取同目錄最新的 products.json（達成網站與資料庫更新分離）
+async function tryFetchLiveProducts() {
+  if (!window.location.protocol.startsWith('http')) return;
+  try {
+    const resp = await fetch('./products.json?t=' + Date.now());
+    if (resp.ok) {
+      const data = await resp.json();
+      if (data && Array.isArray(data.products) && data.products.length > 0) {
+        DB = data;
+        initFilters();
+        renderAll();
+      }
+    }
+  } catch (e) {}
+}
+
+loadState();
+initFilters();
+renderAll();
+tryFetchLiveProducts();
+</script>
+</body>
+</html>
