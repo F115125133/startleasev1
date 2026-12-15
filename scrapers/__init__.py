@@ -16,6 +16,9 @@ from .pchome24h_scraper import Pchome24hScraper
 from .momoshop_scraper import MomoshopScraper
 from .senao_scraper import SenaoScraper
 from .etmall_scraper import EtmallScraper
+from .espresso_tw_scraper import EspressoTwScraper
+from .pinker_scraper import PinkerScraper
+from .friday_scraper import FridayScraper
 
 ALL_SCRAPERS = [
     ChuinyangScraper,
@@ -36,4 +39,7 @@ ALL_SCRAPERS = [
     MomoshopScraper,
     SenaoScraper,
     EtmallScraper,
+    EspressoTwScraper,
+    PinkerScraper,
+    FridayScraper,
 ]
