@@ -2,8 +2,8 @@ name: StartLease Daily Equipment DB Update
 
 on:
   schedule:
-    # 【短週期測試模式】每 10 分鐘自動執行一次；測試完成後請改回每日台灣時間 00:00："0 16 * * *"
-    - cron: "*/10 * * * *"
+  # 每日台灣時間 00:00 (UTC 16:00) 自動執行
+    - cron: "0 16 * * *"
   workflow_dispatch:
 
 permissions:
