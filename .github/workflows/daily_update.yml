@@ -3,7 +3,7 @@ name: StartLease Daily Equipment DB Update
 on:
   schedule:
   # 每日台灣時間 00:00 (UTC 16:00) 自動執行
-    - cron: "0 16 * * *"
+    - cron: "25 16 * * *"
   workflow_dispatch:
 
 permissions:
