@@ -1476,7 +1476,7 @@ function renderScenarios() {
 
   if (typeof Chart === 'undefined') return;
   const labels = scenarios.map(s => s.label.replace(/^\d+\.\s*/, ''));
-  const colors = ['#5C3A21', '#8B5A2B', '#A67B5B', '#2E6F40', '#1E5A8A', '#C68B59'];
+  const colors = ['#2B2D42', '#E67E22', '#8E44AD', '#16A085', '#2980B9', '#C0392B'];
   const monthLabels = Array.from({ length: proj.analysisMonths }, (_, i) => `第${i + 1}月`);
 
   if (charts.bar) charts.bar.destroy();
