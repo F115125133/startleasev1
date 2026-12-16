@@ -1386,8 +1386,7 @@ function renderFinance() {
   const res = evaluatePortfolio(proj, proj.cart);
   const alertsEl = document.getElementById('finance-alerts');
   let alerts = '';
-  if (res.over_budget) {
-    alerts += `<div class="alert alert-danger">⚠️ 超出創業預算警示：初期資金需求 (${fmt(res.initial_cash_out)}) 已超過創業總資金 (${fmt(proj.startupCapital)})，資金缺口 ${fmt(Math.abs(res.remaining_startup_capital))}！</div>`;
+  if (res.over_budget) {alerts += `<div class="alert alert-danger">⚠️ 超出創業預算警示：總初期資金需求（設備＋裝潢＋其他開店成本）(${fmt(res.initial_cash_out + res.renovation_cost + res.other_startup_cost)}) 已超過創業總資金 (${fmt(proj.startupCapital)})，資金缺口 ${fmt(Math.abs(res.remaining_startup_capital))}！</div>`;
   } else if (res.low_reserve) {
     alerts += `<div class="alert alert-warn">⚠️ 營運預備金不足警示：剩餘創業資金 (${fmt(res.remaining_startup_capital)}) 低於設定的營運預備金門檻 (${fmt(proj.operatingReserve)})，建議改採貸款或租賃配置。</div>`;
   } else {
