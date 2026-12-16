@@ -489,10 +489,14 @@
       </div>
 
       <div class="card">
-        <div class="card-title">資金預算、融資與估值參數</div>
+        <div class="card-title">初期資金分配、設備預算紅線與融資參數</div>
         <div class="form-grid">
           <div class="form-group"><label>創業總資金 (NT$)</label><input type="number" id="p-capital" min="0" step="10000" oninput="updateProjectNum('startupCapital', this.value)" /></div>
-          <div class="form-group"><label>營運預備金門檻 (NT$)</label><input type="number" id="p-reserve" min="0" step="10000" oninput="updateProjectNum('operatingReserve', this.value)" /></div>
+          <div class="form-group"><label>裝潢費 (NT$)</label><input type="number" id="p-renovation" min="0" step="10000" oninput="updateProjectNum('renovationCost', this.value)" /></div>
+          <div class="form-group"><label>其他開店成本 (NT$，含店租押金等)</label><input type="number" id="p-other-startup" min="0" step="5000" oninput="updateProjectNum('otherStartupCost', this.value)" /></div>
+          <div class="form-group"><label>最低營運預備金 (NT$)</label><input type="number" id="p-reserve" min="0" step="10000" oninput="updateProjectNum('operatingReserve', this.value)" /></div>
+          <div class="form-group"><label>設備初期支出預算上限 (NT$)</label><input type="number" id="p-equip-budget" min="0" step="10000" oninput="updateProjectNum('equipInitialBudget', this.value)" /></div>
+          <div class="form-group"><label>每月設備付款上限 (NT$)</label><input type="number" id="p-equip-monthly-limit" min="0" step="1000" oninput="updateProjectNum('equipMonthlyLimit', this.value)" /></div>
           <div class="form-group"><label>分析比較期間 (月)</label><input type="number" id="p-months" min="1" max="120" oninput="updateProjectNum('analysisMonths', this.value)" /></div>
           <div class="form-group"><label>年折現率 (% / 用於 NPV)</label><input type="number" id="p-discount" min="0" max="30" step="0.1" oninput="updateProjectNum('discountRateAnnual', this.value)" /></div>
           <div class="form-group"><label>預設貸款成數 (%)</label><input type="number" id="p-loan-ratio" min="0" max="100" step="5" oninput="updateProjectNum('defaultLoanRatio', this.value)" /></div>
@@ -502,6 +506,19 @@
           <div class="form-group"><label>估算租賃押金月數</label><input type="number" id="p-est-dep-months" min="0" max="12" oninput="updateProjectNum('estRentDepositMonths', this.value)" /></div>
           <div class="form-group"><label>全新設備期末殘值率 (%)</label><input type="number" id="p-res-new" min="0" max="90" step="1" oninput="updateProjectNum('residualRateNew', this.value)" /></div>
           <div class="form-group"><label>中古設備期末殘值率 (%)</label><input type="number" id="p-res-used" min="0" max="90" step="1" oninput="updateProjectNum('residualRateUsed', this.value)" /></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">營運營收、固定支出與回本天數試算參數</div>
+        <div class="form-grid">
+          <div class="form-group"><label>每日來客數 (人/日)</label><input type="number" id="p-daily-cups" min="0" step="5" oninput="updateProjectNum('dailyCups', this.value)" /></div>
+          <div class="form-group"><label>平均客單價 (NT$/人)</label><input type="number" id="p-cup-price" min="0" step="5" oninput="updateProjectNum('avgCupPrice', this.value)" /></div>
+          <div class="form-group"><label>每月營業天數 (天/月)</label><input type="number" id="p-op-days" min="1" max="31" step="1" oninput="updateProjectNum('operatingDaysPerMonth', this.value)" /></div>
+          <div class="form-group"><label>原物料成本率 (%)</label><input type="number" id="p-cogs-rate" min="0" max="100" step="1" oninput="updateProjectNum('cogsRatePct', this.value)" /></div>
+          <div class="form-group"><label>每月店租 (NT$)</label><input type="number" id="p-monthly-rent" min="0" step="2000" oninput="updateProjectNum('monthlyRent', this.value)" /></div>
+          <div class="form-group"><label>每月人事成本 (NT$)</label><input type="number" id="p-monthly-payroll" min="0" step="5000" oninput="updateProjectNum('monthlyPayroll', this.value)" /></div>
+          <div class="form-group"><label>每月水電與其他營運費 (NT$)</label><input type="number" id="p-monthly-util" min="0" step="1000" oninput="updateProjectNum('monthlyUtilitiesAndOther', this.value)" /></div>
         </div>
       </div>
     </section>
@@ -540,6 +557,7 @@
     <section id="sec-finance" class="section">
       <div id="finance-alerts"></div>
       <div class="kpi-grid" id="finance-kpis"></div>
+      <div class="card" id="finance-payback-card"></div>
       <div class="card">
         <div class="card-title">逐項設備金融試算明細</div>
         <div class="table-wrap">
@@ -629,7 +647,11 @@ const DEFAULT_PROJECT = () => ({
   id: 'proj_' + Date.now(),
   projectName: '台北咖啡廳創業專案',
   startupCapital: 1500000,
+  renovationCost: 300000,
+  otherStartupCost: 60000,
   operatingReserve: 300000,
+  equipInitialBudget: 400000,
+  equipMonthlyLimit: 25000,
   analysisMonths: 36,
   discountRateAnnual: 5.0,
   defaultLoanRatio: 70,
@@ -639,6 +661,13 @@ const DEFAULT_PROJECT = () => ({
   estRentDepositMonths: 2,
   residualRateNew: 30,
   residualRateUsed: 15,
+  dailyCups: 60,
+  avgCupPrice: 180,
+  operatingDaysPerMonth: 26,
+  cogsRatePct: 30,
+  monthlyRent: 40000,
+  monthlyPayroll: 85000,
+  monthlyUtilitiesAndOther: 27000,
   cart: []
 });
 
@@ -901,10 +930,16 @@ function evaluatePortfolio(proj, items) {
   const terminalNet = totalResidualValue + totalDepositRefund - totalUnpaidPrincipal;
   npv += terminalNet / Math.pow(1 + monthlyDiscount, T);
 
-  const remainingCapital = Number(proj.startupCapital) - initialCashOut;
+  const renovationCost = Math.max(0, Number(proj.renovationCost ?? 0));
+  const otherStartupCost = Math.max(0, Number(proj.otherStartupCost ?? 0));
+  const equipInitialBudget = Number(proj.equipInitialBudget ?? 400000);
+  const equipMonthlyLimit = Number(proj.equipMonthlyLimit ?? 25000);
+  const remainingCapital = Number(proj.startupCapital) - renovationCost - otherStartupCost - initialCashOut;
   return {
     analysis_months: T,
     initial_cash_out: initialCashOut,
+    renovation_cost: renovationCost,
+    other_startup_cost: otherStartupCost,
     remaining_startup_capital: remainingCapital,
     nominal_monthly_payment: totalNominalMonthlyPmt,
     monthly_cash_out: monthlyCashOut,
@@ -920,6 +955,8 @@ function evaluatePortfolio(proj, items) {
     npv: npv,
     over_budget: remainingCapital < 0,
     low_reserve: remainingCapital < Number(proj.operatingReserve),
+    over_equip_budget: equipInitialBudget > 0 && initialCashOut > equipInitialBudget,
+    over_monthly_limit: equipMonthlyLimit > 0 && totalNominalMonthlyPmt > equipMonthlyLimit,
     has_estimated_quote: hasEstimatedQuote,
     items: itemResults
   };
@@ -1156,7 +1193,11 @@ function renderProjectSettings() {
   sel.innerHTML = state.projects.map(p => `<option value="${p.id}" ${p.id === proj.id ? 'selected' : ''}>${p.projectName} (${p.cart.length} 項設備)</option>`).join('');
   document.getElementById('p-name').value = proj.projectName;
   document.getElementById('p-capital').value = proj.startupCapital;
+  document.getElementById('p-renovation').value = proj.renovationCost ?? 300000;
+  document.getElementById('p-other-startup').value = proj.otherStartupCost ?? 60000;
   document.getElementById('p-reserve').value = proj.operatingReserve;
+  document.getElementById('p-equip-budget').value = proj.equipInitialBudget ?? 400000;
+  document.getElementById('p-equip-monthly-limit').value = proj.equipMonthlyLimit ?? 25000;
   document.getElementById('p-months').value = proj.analysisMonths;
   document.getElementById('p-discount').value = proj.discountRateAnnual;
   document.getElementById('p-loan-ratio').value = proj.defaultLoanRatio;
@@ -1166,6 +1207,13 @@ function renderProjectSettings() {
   document.getElementById('p-est-dep-months').value = proj.estRentDepositMonths;
   document.getElementById('p-res-new').value = proj.residualRateNew;
   document.getElementById('p-res-used').value = proj.residualRateUsed;
+  document.getElementById('p-daily-cups').value = proj.dailyCups ?? 60;
+  document.getElementById('p-cup-price').value = proj.avgCupPrice ?? 180;
+  document.getElementById('p-op-days').value = proj.operatingDaysPerMonth ?? 26;
+  document.getElementById('p-cogs-rate').value = proj.cogsRatePct ?? 30;
+  document.getElementById('p-monthly-rent').value = proj.monthlyRent ?? 40000;
+  document.getElementById('p-monthly-payroll').value = proj.monthlyPayroll ?? 85000;
+  document.getElementById('p-monthly-util').value = proj.monthlyUtilitiesAndOther ?? 27000;
   document.getElementById('pill-proj-name').textContent = proj.projectName;
 }
 
@@ -1181,6 +1229,7 @@ function updateProjectNum(key, val) {
   saveState();
   renderFinance();
   renderScenarios();
+  renderReport();
 }
 
 function createNewProject() {
@@ -1282,6 +1331,57 @@ function clearCart() {
 }
 
 // === Finance & Scenarios ===
+function calcPaybackMetrics(proj, res) {
+  const dailyCups = Math.max(0, Number(proj.dailyCups ?? 60));
+  const avgCupPrice = Math.max(0, Number(proj.avgCupPrice ?? 180));
+  const cogsRatePct = Math.max(0, Math.min(100, Number(proj.cogsRatePct ?? 30)));
+  const grossMarginPct = 100 - cogsRatePct;
+  const monthlyRent = Math.max(0, Number(proj.monthlyRent ?? 40000));
+  const monthlyPayroll = Math.max(0, Number(proj.monthlyPayroll ?? 85000));
+  const monthlyUtilitiesAndOther = Math.max(0, Number(proj.monthlyUtilitiesAndOther ?? 27000));
+  const monthlyFixedOpEx = monthlyRent + monthlyPayroll + monthlyUtilitiesAndOther;
+  const opDays = Math.max(1, Number(proj.operatingDaysPerMonth ?? 26));
+
+  const dailyRevenue = dailyCups * avgCupPrice;
+  const monthlyRevenue = dailyRevenue * opDays;
+  const grossProfitPerCup = avgCupPrice * (grossMarginPct / 100);
+  const monthlyGrossProfit = monthlyRevenue * (grossMarginPct / 100);
+  const equipMonthlyOut = res.nominal_monthly_payment || 0;
+  const monthlyNetCashflow = monthlyGrossProfit - monthlyFixedOpEx - equipMonthlyOut;
+
+  const breakevenDailyCups = grossProfitPerCup > 0
+    ? Math.ceil((monthlyFixedOpEx + equipMonthlyOut) / (opDays * grossProfitPerCup))
+    : null;
+
+  const initialOut = res.initial_cash_out || 0;
+  const totalStartupInitialOut = initialOut + (res.renovation_cost || 0) + (res.other_startup_cost || 0);
+  let paybackOperatingDays = null;
+  let paybackCalendarDays = null;
+  let paybackMonths = null;
+  let totalPaybackCalendarDays = null;
+  let totalPaybackMonths = null;
+  if (monthlyNetCashflow > 0) {
+    if (initialOut <= 0) {
+      paybackOperatingDays = 0;
+      paybackCalendarDays = 0;
+      paybackMonths = '0.0';
+    } else {
+      const dailyNetContribution = monthlyNetCashflow / opDays;
+      paybackOperatingDays = Math.ceil(initialOut / dailyNetContribution);
+      paybackCalendarDays = Math.ceil((initialOut / monthlyNetCashflow) * 30);
+      paybackMonths = (initialOut / monthlyNetCashflow).toFixed(1);
+    }
+    totalPaybackCalendarDays = totalStartupInitialOut <= 0 ? 0 : Math.ceil((totalStartupInitialOut / monthlyNetCashflow) * 30);
+    totalPaybackMonths = totalStartupInitialOut <= 0 ? '0.0' : (totalStartupInitialOut / monthlyNetCashflow).toFixed(1);
+  }
+  return {
+    dailyCups, avgCupPrice, cogsRatePct, grossMarginPct, monthlyFixedOpEx, opDays,
+    monthlyRevenue, monthlyGrossProfit, equipMonthlyOut, monthlyNetCashflow,
+    breakevenDailyCups, paybackOperatingDays, paybackCalendarDays, paybackMonths,
+    totalStartupInitialOut, totalPaybackCalendarDays, totalPaybackMonths
+  };
+}
+
 function renderFinance() {
   const proj = getActiveProject();
   const res = evaluatePortfolio(proj, proj.cart);
@@ -1294,6 +1394,12 @@ function renderFinance() {
   } else {
     alerts += `<div class="alert alert-success">✓ 資金水位安全：初期投入後仍保有 ${fmt(res.remaining_startup_capital)} 剩餘資金，高於營運預備金門檻 (${fmt(proj.operatingReserve)})。</div>`;
   }
+  if (res.over_equip_budget) {
+    alerts += `<div class="alert alert-warn">⚠️ 超出設備初期預算上限：設備初期支出 (${fmt(res.initial_cash_out)}) 已超過設定上限 (${fmt(proj.equipInitialBudget)})，建議改採貸款或租賃。</div>`;
+  }
+  if (res.over_monthly_limit) {
+    alerts += `<div class="alert alert-warn">⚠️ 超出每月設備付款上限：首期設備月付與月租 (${fmt(res.nominal_monthly_payment)}) 已超過設定上限 (${fmt(proj.equipMonthlyLimit)})。</div>`;
+  }
   if (res.has_estimated_quote) {
     alerts += `<div class="alert alert-info">ℹ️ 本試算包含部分「使用者自訂或估算條件」，非全數來自市場公開報價。</div>`;
   }
@@ -1301,14 +1407,34 @@ function renderFinance() {
 
   const remCls = res.over_budget ? 'danger' : (res.low_reserve ? 'warn' : 'success');
   document.getElementById('finance-kpis').innerHTML = `
-    <div class="kpi-card"><div class="kpi-label">初期資金需求 (t=0)</div><div class="kpi-value">${fmt(res.initial_cash_out)}</div><div class="kpi-note">頭期款 + 現金購置 + 押金</div></div>
-    <div class="kpi-card ${remCls}"><div class="kpi-label">剩餘創業資金</div><div class="kpi-value">${fmt(res.remaining_startup_capital)}</div><div class="kpi-note">預備金門檻：${fmt(proj.operatingReserve)}</div></div>
+    <div class="kpi-card"><div class="kpi-label">設備初期支出 (t=0)</div><div class="kpi-value">${fmt(res.initial_cash_out)}</div><div class="kpi-note">預算上限：${fmt(proj.equipInitialBudget ?? 400000)}</div></div>
+    <div class="kpi-card ${remCls}"><div class="kpi-label">剩餘創業資金</div><div class="kpi-value">${fmt(res.remaining_startup_capital)}</div><div class="kpi-note">已扣設備＋裝潢(${fmt(res.renovation_cost)})＋其他開店(${fmt(res.other_startup_cost)})</div></div>
     <div class="kpi-card"><div class="kpi-label">每月固定支出 (第1期)</div><div class="kpi-value">${fmt(res.nominal_monthly_payment)}</div><div class="kpi-note">月付本息 + 月租金</div></div>
     <div class="kpi-card"><div class="kpi-label">期間累計貸款利息</div><div class="kpi-value">${fmt(res.total_interest_paid)}</div><div class="kpi-note">分析期間 ${res.analysis_months} 個月</div></div>
     <div class="kpi-card"><div class="kpi-label">期末未償還本金</div><div class="kpi-value">${fmt(res.total_unpaid_principal)}</div><div class="kpi-note">若分析期短於貸款期則計入結算</div></div>
     <div class="kpi-card"><div class="kpi-label">期末殘值 + 押金退還</div><div class="kpi-value">${fmt(res.total_residual_value + res.total_deposit_refund)}</div><div class="kpi-note">殘值 ${fmt(res.total_residual_value)} / 退押 ${fmt(res.total_deposit_refund)}</div></div>
     <div class="kpi-card"><div class="kpi-label">比較期間總淨成本</div><div class="kpi-value">${fmt(res.net_total_cost)}</div><div class="kpi-note">實付總額 + 未償本金 - 殘值與退押</div></div>
     <div class="kpi-card"><div class="kpi-label">現金流淨現值 (NPV)</div><div class="kpi-value">${fmt(res.npv)}</div><div class="kpi-note">年折現率 ${proj.discountRateAnnual}%</div></div>
+  `;
+
+  const pb = calcPaybackMetrics(proj, res);
+  const netCls = pb.monthlyNetCashflow > 0 ? 'success' : 'danger';
+  const pbText = pb.paybackCalendarDays !== null ? `約 ${pb.paybackCalendarDays.toLocaleString('zh-TW')} 天` : '尚未達損益兩平';
+  const pbNote = pb.paybackCalendarDays !== null
+    ? `約 ${pb.paybackMonths} 個月（含裝潢與開店總投入約 ${pb.totalPaybackCalendarDays.toLocaleString('zh-TW')} 天）`
+    : (pb.breakevenDailyCups !== null ? `需超過 ${pb.breakevenDailyCups} 人/日才可開始回收` : '請確認客單價與原物料成本率設定');
+
+  document.getElementById('finance-payback-card').innerHTML = `
+    <div class="card-title">
+      <span>營運營收與回本天數預估（每日來客 ${pb.dailyCups} 人、客單價 ${fmt(pb.avgCupPrice)}、毛利率 ${pb.grossMarginPct}%）</span>
+      <button class="btn btn-secondary btn-sm" onclick="switchSection('sec-project')">調整營收與成本參數 →</button>
+    </div>
+    <div class="kpi-grid" style="margin-bottom:0;">
+      <div class="kpi-card"><div class="kpi-label">預估每月營業毛利</div><div class="kpi-value">${fmt(pb.monthlyGrossProfit)}</div><div class="kpi-note">月營收 ${fmt(pb.monthlyRevenue)}（原物料率 ${pb.cogsRatePct}%）</div></div>
+      <div class="kpi-card ${netCls}"><div class="kpi-label">扣除固定費與設備後月淨現金流</div><div class="kpi-value">${fmt(pb.monthlyNetCashflow)}</div><div class="kpi-note">固定營運費 ${fmt(pb.monthlyFixedOpEx)} + 設備月付 ${fmt(pb.equipMonthlyOut)}</div></div>
+      <div class="kpi-card"><div class="kpi-label">損益兩平最低來客數</div><div class="kpi-value">${pb.breakevenDailyCups !== null ? pb.breakevenDailyCups + ' 人 / 日' : '-'}</div><div class="kpi-note">目前設定：${pb.dailyCups} 人 / 日</div></div>
+      <div class="kpi-card ${netCls}"><div class="kpi-label">初期設備投入回本天數</div><div class="kpi-value">${pbText}</div><div class="kpi-note">${pbNote}</div></div>
+    </div>
   `;
 
   document.getElementById('finance-detail-tbody').innerHTML = res.items.map(it => `
@@ -1404,6 +1530,7 @@ function renderReport() {
   const proj = getActiveProject();
   const scenarios = generateSixScenarios(proj);
   const custom = scenarios[5];
+  const customPb = calcPaybackMetrics(proj, custom);
   const safeScenarios = scenarios.filter(s => !s.over_budget && !s.low_reserve);
   const bestCost = [...scenarios].sort((a, b) => a.net_total_cost - b.net_total_cost)[0];
   const bestSafe = safeScenarios.length > 0 ? [...safeScenarios].sort((a, b) => a.net_total_cost - b.net_total_cost)[0] : bestCost;
@@ -1425,21 +1552,26 @@ function renderReport() {
       <li>初期資金需求：${fmt(custom.initial_cash_out)}（剩餘創業資金：${fmt(custom.remaining_startup_capital)}）</li>
       <li>期間總淨成本：${fmt(custom.net_total_cost)} ｜ 現金流 NPV：${fmt(custom.npv)}</li>
       <li>資金風險評估：${custom.over_budget ? '❌ 超出創業預算' : (custom.low_reserve ? '⚠️ 低於營運預備金門檻' : '✅ 資金水位安全')}</li>
+      <li>營運與回本預估：每日來客 ${customPb.dailyCups} 人（客單價 ${fmt(customPb.avgCupPrice)}、原物料率 ${customPb.cogsRatePct}%），預估月淨現金流 ${fmt(customPb.monthlyNetCashflow)}；損益兩平需 ${customPb.breakevenDailyCups ?? '-'} 人/日，初期設備投入預估 <strong>${customPb.paybackCalendarDays !== null ? '約 ' + customPb.paybackCalendarDays.toLocaleString('zh-TW') + ' 天（含裝潢總投入約 ' + customPb.totalPaybackCalendarDays.toLocaleString('zh-TW') + ' 天）' : '尚未達損益兩平'}</strong> 回本。</li>
     </ul>
     <h3 style="color:var(--primary);margin:14px 0 8px;">2. 六大情境關鍵差異</h3>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>情境</th><th class="num">初期資金</th><th class="num">剩餘資金</th><th class="num">總淨成本</th><th class="num">資金風險狀態</th></tr></thead>
+        <thead><tr><th>情境</th><th class="num">初期資金</th><th class="num">剩餘資金</th><th class="num">總淨成本</th><th class="num">預估回本天數</th><th class="num">資金風險狀態</th></tr></thead>
         <tbody>
-          ${scenarios.map(s => `
+          ${scenarios.map(s => {
+            const spb = calcPaybackMetrics(proj, s);
+            const spbStr = spb.paybackCalendarDays !== null ? `約 ${spb.paybackCalendarDays.toLocaleString('zh-TW')} 天` : '未達兩平';
+            return `
             <tr>
               <td>${s.label}</td>
               <td class="num">${fmt(s.initial_cash_out)}</td>
               <td class="num">${fmt(s.remaining_startup_capital)}</td>
               <td class="num">${fmt(s.net_total_cost)}</td>
+              <td class="num">${spbStr}</td>
               <td class="num">${s.over_budget ? '超出預算' : (s.low_reserve ? '預備金不足' : '安全')}</td>
             </tr>
-          `).join('')}
+          `;}).join('')}
         </tbody>
       </table>
     </div>
