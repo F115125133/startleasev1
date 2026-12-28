@@ -30,6 +30,7 @@
       --radius: 12px;
       --shadow: 0 2px 10px rgba(44, 30, 22, 0.06);
     }
+    html { scroll-behavior: smooth; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
@@ -171,8 +172,22 @@
       gap: 10px;
       box-shadow: var(--shadow);
     }
-    .section { display: none; }
-    .section.active { display: block; }
+    .section { display: block; margin-bottom: 44px; scroll-margin-top: 24px; }
+    .section-heading {
+      font-size: 1.28rem;
+      font-weight: 800;
+      color: var(--primary);
+      margin: 8px 0 14px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--border);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .section-heading span { font-size: 0.84rem; font-weight: 500; color: var(--text-sub); }
+    #product-grid { max-height: 680px; overflow-y: auto; padding: 4px 6px 8px 2px; }
     /* Cards & Grids */
     .card {
       background: var(--bg-card);
@@ -378,7 +393,21 @@
       .main { margin-left: 0; padding: 0; }
       .section { display: block !important; page-break-inside: avoid; }
     }
-  </style>
+  
+  /* Must-buy checklist & Yearly ops table */
+  .mustbuy-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:10px; margin-top:10px; }
+  .mustbuy-item { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:#FFFCF8; }
+  .mustbuy-item.ok { border-color:#B7DEC3; background:#F1F9F3; }
+  .mustbuy-item.manual { border-color:#EAD6B0; background:#FBF4E6; }
+  .mustbuy-item.missing { border-color:#F0C6C6; background:#FDF3F3; }
+  .mustbuy-left { display:flex; align-items:center; gap:8px; font-size:0.88rem; cursor:pointer; }
+  .mustbuy-left input[type="checkbox"] { width:16px; height:16px; accent-color:var(--accent); cursor:pointer; }
+  .mustbuy-tag { font-size:0.74rem; padding:2px 6px; border-radius:6px; font-weight:600; white-space:nowrap; }
+  .mustbuy-tag.ok { background:#D6F0DF; color:#1E5B33; }
+  .mustbuy-tag.manual { background:#F4E2BE; color:#7A5311; }
+  .mustbuy-tag.missing { background:#F9D8D8; color:#9E2A2B; }
+  .yearly-ops-note { font-size:0.8rem; color:var(--text-sub); margin-top:8px; }
+</style>
 </head>
 <body>
   <div class="mobile-topbar">
@@ -420,7 +449,15 @@
     </div>
 
     <!-- 01 設備市場比價 -->
-    <section id="sec-market" class="section active">
+    <section id="sec-market" class="section">
+      <h2 class="section-heading">01 設備市場比價 <span>搜尋全新、中古與租賃市場公開報價，一鍵加入創業設備清單</span></h2>
+      <div class="card" id="mustbuy-card">
+        <div class="card-title">
+          <span>開店必備設備檢核表（加入清單自動勾選，也可手動勾選略過）</span>
+          <span id="mustbuy-summary" style="font-size:0.85rem;color:var(--text-sub);font-weight:600;"></span>
+        </div>
+        <div class="mustbuy-grid" id="mustbuy-grid"></div>
+      </div>
       <div class="card">
         <div class="filters-bar">
           <input type="text" id="search-input" placeholder="輸入設備名稱、品牌或型號（例如：Panasonic、FAEMA、E61、磨豆機）" oninput="renderMarket()" />
@@ -468,6 +505,7 @@
 
     <!-- 02 創業專案設定 -->
     <section id="sec-project" class="section">
+      <h2 class="section-heading">02 創業專案設定 <span>管理多個咖啡廳創業專案、資本預算、營收毛利與融資條件</span></h2>
       <div class="card">
         <div class="card-title">
           <span>創業專案切換與管理</span>
@@ -520,11 +558,35 @@
           <div class="form-group"><label>每月人事成本 (NT$)</label><input type="number" id="p-monthly-payroll" min="0" step="5000" oninput="updateProjectNum('monthlyPayroll', this.value)" /></div>
           <div class="form-group"><label>每月水電與其他營運費 (NT$)</label><input type="number" id="p-monthly-util" min="0" step="1000" oninput="updateProjectNum('monthlyUtilitiesAndOther', this.value)" /></div>
         </div>
+        <div id="yearly-ops-wrap" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <strong style="color:var(--primary);font-size:0.95rem;">逐年營運成長假設（依分析期間自動產生年度）</strong>
+            <button class="btn btn-secondary btn-sm" onclick="resetYearlyOpsFromBase()">同步第 1 年基準值至各年</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>營運年度</th>
+                  <th>涵蓋月份</th>
+                  <th>每日來客數 (人/日)</th>
+                  <th>平均客單價 (NT$/人)</th>
+                  <th>每月固定營運費 (NT$)</th>
+                  <th class="num">預估月營收</th>
+                  <th class="num">預估月毛利</th>
+                </tr>
+              </thead>
+              <tbody id="yearly-ops-tbody"></tbody>
+            </table>
+          </div>
+          <div class="yearly-ops-note">試算說明：系統將逐月套用對應年度的來客數、客單價與固定營運費，自動計算累計淨現金流與動態回本天數。</div>
+        </div>
       </div>
     </section>
 
     <!-- 03 設備清單管理 -->
     <section id="sec-cart" class="section">
+      <h2 class="section-heading">03 設備清單管理 <span>調整設備數量、採購模式與個別融資條件，支援混合配置</span></h2>
       <div class="card">
         <div class="card-title">
           <span>已選購 / 租賃設備清單（支援全新、中古、租賃混合配置）</span>
@@ -555,6 +617,7 @@
 
     <!-- 04 租購金融試算 -->
     <section id="sec-finance" class="section">
+      <h2 class="section-heading">04 租購金融試算 <span>即時計算初期資金、利息、未償本金、殘值、NPV 與回本天數</span></h2>
       <div id="finance-alerts"></div>
       <div class="kpi-grid" id="finance-kpis"></div>
       <div class="card" id="finance-payback-card"></div>
@@ -583,6 +646,7 @@
 
     <!-- 05 現金流及情境分析 -->
     <section id="sec-scenarios" class="section">
+      <h2 class="section-heading">05 現金流與情境分析 <span>六大採購情境即時圖表比較與資金水位評估</span></h2>
       <div id="scenario-estimate-note"></div>
       <div class="card">
         <div class="card-title">六大創業採購情境金融比較表</div>
@@ -625,10 +689,11 @@
 
     <!-- 06 金融決策報告 -->
     <section id="sec-report" class="section">
+      <h2 class="section-heading">06 金融決策報告 <span>整合創業預算、情境差異分析與 Excel 商品資料庫匯出</span></h2>
       <div class="card" id="report-content"></div>
       <div class="card no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
         <div>
-          <strong style="color:var(--primary);font-size:1.05rem;">資料庫匯出</strong>
+          <strong style="color:var(--primary);font-size:1.05rem;">金融決策報告與資料庫匯出</strong>
           <div style="font-size:0.84rem;color:var(--text-sub);">匯出完整多工作表 Excel 商品資料庫（與系統 JSON 完全一致）</div>
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;">
@@ -667,8 +732,181 @@ const DEFAULT_PROJECT = () => ({
   monthlyRent: 40000,
   monthlyPayroll: 85000,
   monthlyUtilitiesAndOther: 27000,
+  mustBuyManual: {},
+  yearlyOps: [],
   cart: []
 });
+
+const MUST_BUY_ITEMS = [
+  { key: 'espresso', label: '義式咖啡機', search: '咖啡機', keywords: ['咖啡機', '義式', 'espresso', '半自動', '全自動'] },
+  { key: 'grinder', label: '磨豆機', search: '磨豆機', keywords: ['磨豆機', '磨豆', 'grinder'] },
+  { key: 'fridge', label: '冷藏 / 冷凍冰箱', search: '冰箱', keywords: ['冰箱', '冷藏', '冷凍', '凍庫', '工作台'] },
+  { key: 'icemachine', label: '製冰機', search: '製冰機', keywords: ['製冰機', '製冰', 'ice'] },
+  { key: 'waterfilter', label: '淨水 / 濾水系統', search: '淨水', keywords: ['淨水', '濾水', '軟水', '過濾'] }
+];
+
+function getBaseFixedOpEx(proj) {
+  return Math.max(0, Number(proj.monthlyRent ?? 40000))
+    + Math.max(0, Number(proj.monthlyPayroll ?? 85000))
+    + Math.max(0, Number(proj.monthlyUtilitiesAndOther ?? 27000));
+}
+
+function ensureYearlyOps(proj) {
+  const years = Math.min(10, Math.max(1, Math.ceil((parseInt(proj.analysisMonths || 36, 10)) / 12)));
+  if (!Array.isArray(proj.yearlyOps)) proj.yearlyOps = [];
+  const baseCups = Math.max(0, Number(proj.dailyCups ?? 60));
+  const basePrice = Math.max(0, Number(proj.avgCupPrice ?? 180));
+  const baseFixed = getBaseFixedOpEx(proj);
+  while (proj.yearlyOps.length < years) {
+    const prev = proj.yearlyOps[proj.yearlyOps.length - 1];
+    proj.yearlyOps.push({
+      dailyCups: prev ? prev.dailyCups : baseCups,
+      avgCupPrice: prev ? prev.avgCupPrice : basePrice,
+      fixedOpEx: prev ? prev.fixedOpEx : baseFixed
+    });
+  }
+  return proj.yearlyOps.slice(0, years);
+}
+
+function getMustBuyStatus(proj) {
+  if (!proj.mustBuyManual || typeof proj.mustBuyManual !== 'object') proj.mustBuyManual = {};
+  const cartText = (proj.cart || []).map(c => `${c.name || ''} ${c.category || ''}`.toLowerCase());
+  return MUST_BUY_ITEMS.map(item => {
+    const autoMatched = cartText.some(txt => item.keywords.some(kw => txt.includes(kw.toLowerCase())));
+    const manualChecked = !!proj.mustBuyManual[item.key];
+    return {
+      ...item,
+      autoMatched,
+      manualChecked,
+      satisfied: autoMatched || manualChecked
+    };
+  });
+}
+
+function toggleMustBuyManual(key, checked) {
+  const proj = getActiveProject();
+  if (!proj.mustBuyManual) proj.mustBuyManual = {};
+  proj.mustBuyManual[key] = !!checked;
+  saveState();
+  renderMustBuyChecklist();
+  renderFinance();
+}
+
+function jumpToSearchMustBuy(kw) {
+  const inp = document.getElementById('search-input');
+  if (inp) {
+    inp.value = kw;
+    document.getElementById('filter-condition').value = 'ALL';
+    document.querySelectorAll('.chip-btn').forEach(b => {
+      b.classList.toggle('active', b.textContent.trim() === kw);
+    });
+    renderMarket();
+    inp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+}
+
+function renderMustBuyChecklist() {
+  const proj = getActiveProject();
+  const grid = document.getElementById('mustbuy-grid');
+  const sumEl = document.getElementById('mustbuy-summary');
+  if (!grid || !sumEl) return;
+  const statuses = getMustBuyStatus(proj);
+  const doneCount = statuses.filter(s => s.satisfied).length;
+  const missingCount = statuses.length - doneCount;
+  sumEl.innerHTML = missingCount === 0
+    ? `<span style="color:#1E5B33;">✓ 已完成 ${doneCount} / ${statuses.length} 項必備設備</span>`
+    : `<span style="color:#9E2A2B;">尚缺 ${missingCount} 項必備設備（已完成 ${doneCount} / ${statuses.length}）</span>`;
+
+  grid.innerHTML = statuses.map(s => {
+    const cls = s.autoMatched ? 'ok' : (s.manualChecked ? 'manual' : 'missing');
+    const tag = s.autoMatched
+      ? '<span class="mustbuy-tag ok">已加入清單</span>'
+      : (s.manualChecked
+          ? '<span class="mustbuy-tag manual">已略過</span>'
+          : `<button class="btn btn-secondary btn-sm" style="padding:2px 8px;font-size:0.74rem;" onclick="jumpToSearchMustBuy('${s.search}')">去搜尋 →</button>`);
+    const checkedAttr = s.satisfied ? 'checked' : '';
+    const disabledAttr = s.autoMatched ? 'disabled title="已由設備清單自動偵測"' : '';
+    return `
+      <div class="mustbuy-item ${cls}">
+        <label class="mustbuy-left">
+          <input type="checkbox" ${checkedAttr} ${disabledAttr} onchange="toggleMustBuyManual('${s.key}', this.checked)" />
+          <span><strong>${s.label}</strong></span>
+        </label>
+        ${tag}
+      </div>
+    `;
+  }).join('');
+}
+
+function renderYearlyOpsTable() {
+  const proj = getActiveProject();
+  const tbody = document.getElementById('yearly-ops-tbody');
+  if (!tbody) return;
+  const T = Math.max(1, parseInt(proj.analysisMonths || 36, 10));
+  const years = ensureYearlyOps(proj);
+  const opDays = Math.max(1, Number(proj.operatingDaysPerMonth ?? 26));
+  const cogsRatePct = Math.max(0, Math.min(100, Number(proj.cogsRatePct ?? 30)));
+  const grossMarginPct = 100 - cogsRatePct;
+
+  tbody.innerHTML = years.map((y, idx) => {
+    const startM = idx * 12 + 1;
+    const endM = Math.min(T, (idx + 1) * 12);
+    const rev = y.dailyCups * y.avgCupPrice * opDays;
+    const gp = rev * (grossMarginPct / 100);
+    return `
+      <tr>
+        <td><strong>第 ${idx + 1} 年</strong></td>
+        <td style="color:var(--text-sub);font-size:0.84rem;">第 ${startM}–${endM} 月</td>
+        <td><input type="number" min="0" step="5" style="width:92px;" value="${y.dailyCups}" onchange="updateYearlyOp(${idx}, 'dailyCups', this.value)" /></td>
+        <td><input type="number" min="0" step="5" style="width:96px;" value="${y.avgCupPrice}" onchange="updateYearlyOp(${idx}, 'avgCupPrice', this.value)" /></td>
+        <td><input type="number" min="0" step="5000" style="width:115px;" value="${y.fixedOpEx}" onchange="updateYearlyOp(${idx}, 'fixedOpEx', this.value)" /></td>
+        <td class="num">${fmt(rev)}</td>
+        <td class="num">${fmt(gp)}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function updateYearlyOp(yearIdx, field, val) {
+  const proj = getActiveProject();
+  ensureYearlyOps(proj);
+  const num = Math.max(0, Number(val) || 0);
+  if (!proj.yearlyOps[yearIdx]) return;
+  proj.yearlyOps[yearIdx][field] = num;
+  if (yearIdx === 0) {
+    if (field === 'dailyCups') {
+      proj.dailyCups = num;
+      const el = document.getElementById('p-daily-cups');
+      if (el) el.value = num;
+    } else if (field === 'avgCupPrice') {
+      proj.avgCupPrice = num;
+      const el = document.getElementById('p-cup-price');
+      if (el) el.value = num;
+    }
+  }
+  saveState();
+  renderYearlyOpsTable();
+  renderFinance();
+  renderReport();
+}
+
+function resetYearlyOpsFromBase() {
+  const proj = getActiveProject();
+  const years = Math.min(10, Math.max(1, Math.ceil((parseInt(proj.analysisMonths || 36, 10)) / 12)));
+  const baseCups = Math.max(0, Number(proj.dailyCups ?? 60));
+  const basePrice = Math.max(0, Number(proj.avgCupPrice ?? 180));
+  const baseFixed = getBaseFixedOpEx(proj);
+  proj.yearlyOps = Array.from({ length: years }, () => ({
+    dailyCups: baseCups,
+    avgCupPrice: basePrice,
+    fixedOpEx: baseFixed
+  }));
+  saveState();
+  renderYearlyOpsTable();
+  renderFinance();
+  renderReport();
+  showToast('已將第 1 年基準值同步至所有年度。');
+}
 
 let state = {
   projects: [],
@@ -922,15 +1160,33 @@ function evaluatePortfolio(proj, items) {
   const totalInterestPaid = monthlyInterest.reduce((a, b) => a + b, 0);
   const netTotalCost = running + totalUnpaidPrincipal - totalDepositRefund - totalResidualValue;
 
-  let npv = -initialCashOut;
-  for (let m = 0; m < T; m++) {
-    npv += (-monthlyCashOut[m]) / Math.pow(1 + monthlyDiscount, m + 1);
-  }
-  const terminalNet = totalResidualValue + totalDepositRefund - totalUnpaidPrincipal;
-  npv += terminalNet / Math.pow(1 + monthlyDiscount, T);
-
   const renovationCost = Math.max(0, Number(proj.renovationCost ?? 0));
   const otherStartupCost = Math.max(0, Number(proj.otherStartupCost ?? 0));
+  const terminalNet = totalResidualValue + totalDepositRefund - totalUnpaidPrincipal;
+
+  // 純設備成本 NPV（保留供內部參考）
+  let costNpv = -initialCashOut;
+  for (let m = 0; m < T; m++) {
+    costNpv += (-monthlyCashOut[m]) / Math.pow(1 + monthlyDiscount, m + 1);
+  }
+  costNpv += terminalNet / Math.pow(1 + monthlyDiscount, T);
+
+  // 整體創業投資 NPV（符合標準資本預算定義：含初期裝潢開店與逐年營運淨現金流）
+  const yearsForNpv = ensureYearlyOps(proj);
+  const opDaysForNpv = Math.max(1, Number(proj.operatingDaysPerMonth ?? 26));
+  const cogsRateForNpv = Math.max(0, Math.min(100, Number(proj.cogsRatePct ?? 30)));
+  const grossMarginForNpv = (100 - cogsRateForNpv) / 100;
+  let npv = -(initialCashOut + renovationCost + otherStartupCost);
+  for (let m = 0; m < T; m++) {
+    const yIdx = Math.min(yearsForNpv.length - 1, Math.floor(m / 12));
+    const y = yearsForNpv[yIdx];
+    const mRev = Math.max(0, Number(y.dailyCups || 0)) * Math.max(0, Number(y.avgCupPrice || 0)) * opDaysForNpv;
+    const mGp = mRev * grossMarginForNpv;
+    const mFixed = Math.max(0, Number(y.fixedOpEx || 0));
+    const mNetCf = mGp - mFixed - monthlyCashOut[m];
+    npv += mNetCf / Math.pow(1 + monthlyDiscount, m + 1);
+  }
+  npv += terminalNet / Math.pow(1 + monthlyDiscount, T);
   const equipInitialBudget = Number(proj.equipInitialBudget ?? 400000);
   const equipMonthlyLimit = Number(proj.equipMonthlyLimit ?? 25000);
   const remainingCapital = Number(proj.startupCapital) - renovationCost - otherStartupCost - initialCashOut;
@@ -952,6 +1208,7 @@ function evaluatePortfolio(proj, items) {
     total_residual_value: totalResidualValue,
     net_total_cost: netTotalCost,
     npv: npv,
+    cost_npv: costNpv,
     over_budget: remainingCapital < 0,
     low_reserve: remainingCapital < Number(proj.operatingReserve),
     over_equip_budget: equipInitialBudget > 0 && initialCashOut > equipInitialBudget,
@@ -1033,12 +1290,18 @@ const SEC_META = {
   'sec-report': ['06 金融決策報告', '整合創業預算、情境差異分析與 Excel 商品資料庫匯出']
 };
 
-function switchSection(secId) {
-  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-  document.getElementById(secId).classList.add('active');
+function setActiveNav(secId) {
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.sec === secId));
-  document.getElementById('header-title').textContent = SEC_META[secId][0];
-  document.getElementById('header-sub').textContent = SEC_META[secId][1];
+  if (SEC_META[secId]) {
+    document.getElementById('header-title').textContent = SEC_META[secId][0];
+    document.getElementById('header-sub').textContent = SEC_META[secId][1];
+  }
+}
+
+function switchSection(secId) {
+  const el = document.getElementById(secId);
+  setActiveNav(secId);
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   if (window.innerWidth <= 960) {
     document.getElementById('sidebar').classList.remove('open');
     document.getElementById('overlay').classList.remove('show');
@@ -1046,6 +1309,15 @@ function switchSection(secId) {
   if (secId === 'sec-scenarios') renderScenarios();
   if (secId === 'sec-finance') renderFinance();
   if (secId === 'sec-report') renderReport();
+}
+
+function initScrollSpy() {
+  if (!('IntersectionObserver' in window)) return;
+  const observer = new IntersectionObserver((entries) => {
+    const visible = entries.filter(e => e.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+    if (visible.length > 0) setActiveNav(visible[0].target.id);
+  }, { rootMargin: '-15% 0px -65% 0px', threshold: [0.05, 0.2, 0.5] });
+  document.querySelectorAll('.section').forEach(sec => observer.observe(sec));
 }
 
 function initFilters() {
@@ -1214,6 +1486,7 @@ function renderProjectSettings() {
   document.getElementById('p-monthly-payroll').value = proj.monthlyPayroll ?? 85000;
   document.getElementById('p-monthly-util').value = proj.monthlyUtilitiesAndOther ?? 27000;
   document.getElementById('pill-proj-name').textContent = proj.projectName;
+  renderYearlyOpsTable();
 }
 
 function updateProjectField(key, val) {
@@ -1224,8 +1497,20 @@ function updateProjectField(key, val) {
 }
 
 function updateProjectNum(key, val) {
-  getActiveProject()[key] = Number(val) || 0;
+  const proj = getActiveProject();
+  proj[key] = Number(val) || 0;
+  if (key === 'dailyCups' || key === 'avgCupPrice' || key === 'monthlyRent' || key === 'monthlyPayroll' || key === 'monthlyUtilitiesAndOther') {
+    ensureYearlyOps(proj);
+    if (key === 'dailyCups') proj.yearlyOps[0].dailyCups = Math.max(0, proj.dailyCups);
+    if (key === 'avgCupPrice') proj.yearlyOps[0].avgCupPrice = Math.max(0, proj.avgCupPrice);
+    if (key === 'monthlyRent' || key === 'monthlyPayroll' || key === 'monthlyUtilitiesAndOther') {
+      proj.yearlyOps[0].fixedOpEx = getBaseFixedOpEx(proj);
+    }
+  }
   saveState();
+  if (key === 'analysisMonths' || key === 'dailyCups' || key === 'avgCupPrice' || key === 'operatingDaysPerMonth' || key === 'cogsRatePct' || key === 'monthlyRent' || key === 'monthlyPayroll' || key === 'monthlyUtilitiesAndOther') {
+    renderYearlyOpsTable();
+  }
   renderFinance();
   renderScenarios();
   renderReport();
@@ -1259,6 +1544,7 @@ function deleteCurrentProject() {
 
 // === Cart Management ===
 function renderCart() {
+  renderMustBuyChecklist();
   const proj = getActiveProject();
   document.getElementById('nav-cart-count').textContent = proj.cart.length;
   document.getElementById('pill-cart-count').textContent = proj.cart.length;
@@ -1331,14 +1617,14 @@ function clearCart() {
 
 // === Finance & Scenarios ===
 function calcPaybackMetrics(proj, res) {
-  const dailyCups = Math.max(0, Number(proj.dailyCups ?? 60));
-  const avgCupPrice = Math.max(0, Number(proj.avgCupPrice ?? 180));
+  const T = Math.max(1, parseInt(proj.analysisMonths || 36, 10));
+  const years = ensureYearlyOps(proj);
+  const y1 = years[0] || { dailyCups: proj.dailyCups ?? 60, avgCupPrice: proj.avgCupPrice ?? 180, fixedOpEx: getBaseFixedOpEx(proj) };
+  const dailyCups = Math.max(0, Number(y1.dailyCups ?? 60));
+  const avgCupPrice = Math.max(0, Number(y1.avgCupPrice ?? 180));
   const cogsRatePct = Math.max(0, Math.min(100, Number(proj.cogsRatePct ?? 30)));
   const grossMarginPct = 100 - cogsRatePct;
-  const monthlyRent = Math.max(0, Number(proj.monthlyRent ?? 40000));
-  const monthlyPayroll = Math.max(0, Number(proj.monthlyPayroll ?? 85000));
-  const monthlyUtilitiesAndOther = Math.max(0, Number(proj.monthlyUtilitiesAndOther ?? 27000));
-  const monthlyFixedOpEx = monthlyRent + monthlyPayroll + monthlyUtilitiesAndOther;
+  const monthlyFixedOpEx = Math.max(0, Number(y1.fixedOpEx ?? getBaseFixedOpEx(proj)));
   const opDays = Math.max(1, Number(proj.operatingDaysPerMonth ?? 26));
 
   const dailyRevenue = dailyCups * avgCupPrice;
@@ -1354,30 +1640,57 @@ function calcPaybackMetrics(proj, res) {
 
   const initialOut = res.initial_cash_out || 0;
   const totalStartupInitialOut = initialOut + (res.renovation_cost || 0) + (res.other_startup_cost || 0);
-  let paybackOperatingDays = null;
+  const monthlySeries = Array.isArray(res.monthly_cashflow) ? res.monthly_cashflow : [];
+
+  let cumEquip = 0;
+  let cumTotal = 0;
   let paybackCalendarDays = null;
+  let paybackOperatingDays = null;
   let paybackMonths = null;
   let totalPaybackCalendarDays = null;
   let totalPaybackMonths = null;
-  if (monthlyNetCashflow > 0) {
-    if (initialOut <= 0) {
-      paybackOperatingDays = 0;
-      paybackCalendarDays = 0;
-      paybackMonths = '0.0';
-    } else {
-      const dailyNetContribution = monthlyNetCashflow / opDays;
-      paybackOperatingDays = Math.ceil(initialOut / dailyNetContribution);
-      paybackCalendarDays = Math.ceil((initialOut / monthlyNetCashflow) * 30);
-      paybackMonths = (initialOut / monthlyNetCashflow).toFixed(1);
-    }
-    totalPaybackCalendarDays = totalStartupInitialOut <= 0 ? 0 : Math.ceil((totalStartupInitialOut / monthlyNetCashflow) * 30);
-    totalPaybackMonths = totalStartupInitialOut <= 0 ? '0.0' : (totalStartupInitialOut / monthlyNetCashflow).toFixed(1);
+
+  if (initialOut <= 0) {
+    paybackCalendarDays = 0; paybackOperatingDays = 0; paybackMonths = '0.0';
   }
+  if (totalStartupInitialOut <= 0) {
+    totalPaybackCalendarDays = 0; totalPaybackMonths = '0.0';
+  }
+
+  for (let m = 1; m <= T; m++) {
+    const yIdx = Math.min(years.length - 1, Math.floor((m - 1) / 12));
+    const y = years[yIdx];
+    const mRev = Math.max(0, Number(y.dailyCups || 0)) * Math.max(0, Number(y.avgCupPrice || 0)) * opDays;
+    const mGp = mRev * (grossMarginPct / 100);
+    const mFixed = Math.max(0, Number(y.fixedOpEx || 0));
+    const mEquip = monthlySeries[m - 1] !== undefined ? monthlySeries[m - 1] : equipMonthlyOut;
+    const mNet = mGp - mFixed - mEquip;
+
+    if (paybackCalendarDays === null && mNet > 0 && cumEquip + mNet >= initialOut) {
+      const frac = (initialOut - cumEquip) / mNet;
+      const exactMonths = (m - 1) + frac;
+      paybackMonths = exactMonths.toFixed(1);
+      paybackCalendarDays = Math.ceil(exactMonths * 30);
+      paybackOperatingDays = Math.ceil(exactMonths * opDays);
+    }
+    if (totalPaybackCalendarDays === null && mNet > 0 && cumTotal + mNet >= totalStartupInitialOut) {
+      const frac = (totalStartupInitialOut - cumTotal) / mNet;
+      const exactMonths = (m - 1) + frac;
+      totalPaybackMonths = exactMonths.toFixed(1);
+      totalPaybackCalendarDays = Math.ceil(exactMonths * 30);
+    }
+    cumEquip += mNet;
+    cumTotal += mNet;
+  }
+
+  const yearlySummary = years.map((y, idx) => `第${idx + 1}年 ${y.dailyCups}人/日`).join(' → ');
+
   return {
     dailyCups, avgCupPrice, cogsRatePct, grossMarginPct, monthlyFixedOpEx, opDays,
     monthlyRevenue, monthlyGrossProfit, equipMonthlyOut, monthlyNetCashflow,
     breakevenDailyCups, paybackOperatingDays, paybackCalendarDays, paybackMonths,
-    totalStartupInitialOut, totalPaybackCalendarDays, totalPaybackMonths
+    totalStartupInitialOut, totalPaybackCalendarDays, totalPaybackMonths,
+    yearlySummary
   };
 }
 
@@ -1386,7 +1699,8 @@ function renderFinance() {
   const res = evaluatePortfolio(proj, proj.cart);
   const alertsEl = document.getElementById('finance-alerts');
   let alerts = '';
-  if (res.over_budget) {alerts += `<div class="alert alert-danger">⚠️ 超出創業預算警示：總初期資金需求（設備＋裝潢＋其他開店成本）(${fmt(res.initial_cash_out + res.renovation_cost + res.other_startup_cost)}) 已超過創業總資金 (${fmt(proj.startupCapital)})，資金缺口 ${fmt(Math.abs(res.remaining_startup_capital))}！</div>`;
+  if (res.over_budget) {
+    alerts += `<div class="alert alert-danger">⚠️ 超出創業預算警示：初期資金需求 (${fmt(res.initial_cash_out)}) 已超過創業總資金 (${fmt(proj.startupCapital)})，資金缺口 ${fmt(Math.abs(res.remaining_startup_capital))}！</div>`;
   } else if (res.low_reserve) {
     alerts += `<div class="alert alert-warn">⚠️ 營運預備金不足警示：剩餘創業資金 (${fmt(res.remaining_startup_capital)}) 低於設定的營運預備金門檻 (${fmt(proj.operatingReserve)})，建議改採貸款或租賃配置。</div>`;
   } else {
@@ -1397,6 +1711,10 @@ function renderFinance() {
   }
   if (res.over_monthly_limit) {
     alerts += `<div class="alert alert-warn">⚠️ 超出每月設備付款上限：首期設備月付與月租 (${fmt(res.nominal_monthly_payment)}) 已超過設定上限 (${fmt(proj.equipMonthlyLimit)})。</div>`;
+  }
+  const missingMustBuy = getMustBuyStatus(proj).filter(s => !s.satisfied);
+  if (missingMustBuy.length > 0) {
+    alerts += `<div class="alert alert-warn">📋 必備設備檢核提醒：尚缺 <strong>${missingMustBuy.map(s => s.label).join('、')}</strong>（可至「<a href="javascript:void(0)" onclick="switchSection('sec-market')" style="color:inherit;text-decoration:underline;">01 設備市場比價</a>」加入或手動勾選略過）。</div>`;
   }
   if (res.has_estimated_quote) {
     alerts += `<div class="alert alert-info">ℹ️ 本試算包含部分「使用者自訂或估算條件」，非全數來自市場公開報價。</div>`;
@@ -1412,19 +1730,20 @@ function renderFinance() {
     <div class="kpi-card"><div class="kpi-label">期末未償還本金</div><div class="kpi-value">${fmt(res.total_unpaid_principal)}</div><div class="kpi-note">若分析期短於貸款期則計入結算</div></div>
     <div class="kpi-card"><div class="kpi-label">期末殘值 + 押金退還</div><div class="kpi-value">${fmt(res.total_residual_value + res.total_deposit_refund)}</div><div class="kpi-note">殘值 ${fmt(res.total_residual_value)} / 退押 ${fmt(res.total_deposit_refund)}</div></div>
     <div class="kpi-card"><div class="kpi-label">比較期間總淨成本</div><div class="kpi-value">${fmt(res.net_total_cost)}</div><div class="kpi-note">實付總額 + 未償本金 - 殘值與退押</div></div>
-    <div class="kpi-card"><div class="kpi-label">現金流淨現值 (NPV)</div><div class="kpi-value">${fmt(res.npv)}</div><div class="kpi-note">年折現率 ${proj.discountRateAnnual}%</div></div>
+    <div class="kpi-card ${res.npv >= 0 ? 'success' : 'danger'}"><div class="kpi-label">整體投資淨現值 (NPV)</div><div class="kpi-value">${fmt(res.npv)}</div><div class="kpi-note">含裝潢開店與逐年營運現金流｜年折現率 ${proj.discountRateAnnual}%</div></div>
   `;
 
   const pb = calcPaybackMetrics(proj, res);
   const netCls = pb.monthlyNetCashflow > 0 ? 'success' : 'danger';
   const pbText = pb.paybackCalendarDays !== null ? `約 ${pb.paybackCalendarDays.toLocaleString('zh-TW')} 天` : '尚未達損益兩平';
+  const totalPbStr = pb.totalPaybackCalendarDays !== null ? `約 ${pb.totalPaybackCalendarDays.toLocaleString('zh-TW')} 天` : '分析期內尚未完全回本';
   const pbNote = pb.paybackCalendarDays !== null
-    ? `約 ${pb.paybackMonths} 個月（含裝潢與開店總投入約 ${pb.totalPaybackCalendarDays.toLocaleString('zh-TW')} 天）`
-    : (pb.breakevenDailyCups !== null ? `需超過 ${pb.breakevenDailyCups} 人/日才可開始回收` : '請確認客單價與原物料成本率設定');
+    ? `約 ${pb.paybackMonths} 個月（含裝潢與開店總投入${totalPbStr}）`
+    : (pb.breakevenDailyCups !== null ? `分析期內未回本（第1年損益兩平需 ${pb.breakevenDailyCups} 人/日）` : '請確認客單價與原物料成本率設定');
 
   document.getElementById('finance-payback-card').innerHTML = `
     <div class="card-title">
-      <span>營運營收與回本天數預估（每日來客 ${pb.dailyCups} 人、客單價 ${fmt(pb.avgCupPrice)}、毛利率 ${pb.grossMarginPct}%）</span>
+      <span>營運營收與回本天數預估（${pb.yearlySummary}｜毛利率 ${pb.grossMarginPct}%）</span>
       <button class="btn btn-secondary btn-sm" onclick="switchSection('sec-project')">調整營收與成本參數 →</button>
     </div>
     <div class="kpi-grid" style="margin-bottom:0;">
@@ -1550,7 +1869,7 @@ function renderReport() {
       <li>初期資金需求：${fmt(custom.initial_cash_out)}（剩餘創業資金：${fmt(custom.remaining_startup_capital)}）</li>
       <li>期間總淨成本：${fmt(custom.net_total_cost)} ｜ 現金流 NPV：${fmt(custom.npv)}</li>
       <li>資金風險評估：${custom.over_budget ? '❌ 超出創業預算' : (custom.low_reserve ? '⚠️ 低於營運預備金門檻' : '✅ 資金水位安全')}</li>
-      <li>營運與回本預估：每日來客 ${customPb.dailyCups} 人（客單價 ${fmt(customPb.avgCupPrice)}、原物料率 ${customPb.cogsRatePct}%），預估月淨現金流 ${fmt(customPb.monthlyNetCashflow)}；損益兩平需 ${customPb.breakevenDailyCups ?? '-'} 人/日，初期設備投入預估 <strong>${customPb.paybackCalendarDays !== null ? '約 ' + customPb.paybackCalendarDays.toLocaleString('zh-TW') + ' 天（含裝潢總投入約 ' + customPb.totalPaybackCalendarDays.toLocaleString('zh-TW') + ' 天）' : '尚未達損益兩平'}</strong> 回本。</li>
+      <li>營運與回本預估：每日來客 ${customPb.dailyCups} 人（客單價 ${fmt(customPb.avgCupPrice)}、原物料率 ${customPb.cogsRatePct}%），預估月淨現金流 ${fmt(customPb.monthlyNetCashflow)}；損益兩平需 ${customPb.breakevenDailyCups ?? '-'} 人/日，初期設備投入預估 <strong>${customPb.paybackCalendarDays !== null ? '約 ' + customPb.paybackCalendarDays.toLocaleString('zh-TW') + ' 天（含裝潢總投入' + (customPb.totalPaybackCalendarDays !== null ? '約 ' + customPb.totalPaybackCalendarDays.toLocaleString('zh-TW') + ' 天' : '分析期內尚未回本') + '）' : '尚未達損益兩平'}</strong> 回本。</li>
     </ul>
     <h3 style="color:var(--primary);margin:14px 0 8px;">2. 六大情境關鍵差異</h3>
     <div class="table-wrap">
@@ -1632,6 +1951,7 @@ async function tryFetchLiveProducts() {
 loadState();
 initFilters();
 renderAll();
+initScrollSpy();
 tryFetchLiveProducts();
 </script>
 </body>
